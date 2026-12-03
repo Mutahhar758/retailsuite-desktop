@@ -62,8 +62,7 @@ namespace ERP
             dgvSale.Rows.Add();
             SetupGridContextMenu();
             UserInfo.ApplyFormPermissions(this, AppResource.Sales);
-            _attachmentsControl.Configure("sales");
-            tbDetail.Controls.Add(_attachmentsControl);
+            _attachmentsControl.AttachToContainer(tbDetail, "sales");
         }
 
         private void SetupGridContextMenu()

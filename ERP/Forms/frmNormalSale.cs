@@ -68,8 +68,7 @@ namespace ERP
             _mobileShopApiService = new MobileShopApiService();
             InitializeLookupTables();
             InitializePartyTransferPaymentUi();
-            _attachmentsControl.Configure("sales");
-            tbDetail.Controls.Add(_attachmentsControl);
+            _attachmentsControl.AttachToContainer(tbDetail, "sales");
             dgvSale.CellFormatting += dgvSale_CellFormattingMinSalePrice;
             dgvSale.CellParsing += dgvSale_CellParsing;
             dgvSale.Enter += dgvSale_Enter;

@@ -67,8 +67,7 @@ namespace ERP
             this.Shown += frmReceipt_Shown;
             dtpDate.KeyDown += dtpDate_KeyDown;
             cmbCashBanks.KeyDown += cmbCashBanks_KeyDown;
-            _attachmentsControl.Configure("receipts");
-            tabpgDetail.Controls.Add(_attachmentsControl);
+            _attachmentsControl.AttachToContainer(tabpgDetail, "receipts");
         }
 
         private void frmReceipt_Shown(object sender, EventArgs e)

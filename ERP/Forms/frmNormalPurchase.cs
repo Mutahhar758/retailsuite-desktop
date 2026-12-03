@@ -55,8 +55,7 @@ namespace ERP
             _mobileShopApiService = new MobileShopApiService();
             InitializeLookupTables();
             InitializePartyTransferPaymentUi();
-            _attachmentsControl.Configure("purchases");
-            tbDetail.Controls.Add(_attachmentsControl);
+            _attachmentsControl.AttachToContainer(tbDetail, "purchases");
             dgvSale.Rows.Add();
             EnableDoubleBuffering(dgvSale);
             EnableDoubleBuffering(dgvPayments);

@@ -60,9 +60,9 @@ namespace ERP.Controls
         {
             DoubleBuffered = true;
             AllowDrop = true;
-            Height = 96;
-            Dock = DockStyle.Bottom;
-            Padding = new Padding(10, 6, 10, 8);
+            Height = 76;
+            Dock = DockStyle.None;
+            Padding = new Padding(8, 4, 8, 6);
             BackColor = Color.FromArgb(248, 250, 252);
 
             BuildLayout();
@@ -77,6 +77,55 @@ namespace ERP.Controls
         {
             if (!string.IsNullOrWhiteSpace(endpointSegment))
                 _endpointSegment = endpointSegment.Trim().ToLowerInvariant();
+        }
+
+        /// <summary>
+        /// Safely attaches this control at the very bottom of a WinForms TabPage/Panel that uses
+        /// Anchor-based layout, shrinking stretching grids and shifting bottom-anchored controls upward
+        /// so nothing is ever overlapped or hidden.
+        /// </summary>
+        public void AttachToContainer(Control container, string endpointSegment)
+        {
+            Configure(endpointSegment);
+            if (container == null) return;
+
+            const int marginBottom = 4;
+            const int gapAbove = 6;
+            int delta = Height + gapAbove;
+
+            container.SuspendLayout();
+            try
+            {
+                foreach (Control c in container.Controls)
+                {
+                    if (c == this) continue;
+                    bool hasTop = (c.Anchor & AnchorStyles.Top) == AnchorStyles.Top;
+                    bool hasBottom = (c.Anchor & AnchorStyles.Bottom) == AnchorStyles.Bottom;
+
+                    if (hasTop && hasBottom)
+                    {
+                        c.Height = Math.Max(90, c.Height - delta);
+                    }
+                    else if (hasBottom)
+                    {
+                        c.Top -= delta;
+                    }
+                }
+
+                Dock = DockStyle.None;
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+                Location = new Point(8, Math.Max(0, container.ClientSize.Height - Height - marginBottom));
+                Size = new Size(Math.Max(200, container.ClientSize.Width - 16), Height);
+
+                if (!container.Controls.Contains(this))
+                    container.Controls.Add(this);
+
+                BringToFront();
+            }
+            finally
+            {
+                container.ResumeLayout(true);
+            }
         }
 
         public void ClearAttachments()
@@ -192,14 +241,14 @@ namespace ERP.Controls
         private void BuildLayout()
         {
             _headerPanel.Dock = DockStyle.Top;
-            _headerPanel.Height = 26;
+            _headerPanel.Height = 22;
             _headerPanel.BackColor = Color.Transparent;
 
             _lblTitle.Text = "Attachments (Optional • Max 2 images/docs)";
-            _lblTitle.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            _lblTitle.Font = new Font("Segoe UI", 8.25F, FontStyle.Bold);
             _lblTitle.ForeColor = Color.FromArgb(30, 41, 59);
             _lblTitle.AutoSize = true;
-            _lblTitle.Location = new Point(0, 4);
+            _lblTitle.Location = new Point(0, 2);
 
             _btnBrowse.Text = "+ Browse";
             _btnBrowse.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
@@ -208,7 +257,7 @@ namespace ERP.Controls
             _btnBrowse.FlatAppearance.BorderSize = 1;
             _btnBrowse.BackColor = Color.White;
             _btnBrowse.ForeColor = Color.FromArgb(37, 99, 235);
-            _btnBrowse.Size = new Size(76, 22);
+            _btnBrowse.Size = new Size(76, 20);
             _btnBrowse.Dock = DockStyle.Right;
             _btnBrowse.Cursor = Cursors.Hand;
             _btnBrowse.Click += (s, e) => OpenFilePicker();
@@ -306,22 +355,22 @@ namespace ERP.Controls
                 }
                 else
                 {
-                    var innerWidth = Math.Max(200, _dropArea.ClientSize.Width - 16);
+                    var innerWidth = Math.Max(200, _dropArea.ClientSize.Width - 12);
                     var gap = 8;
                     var slotWidth = (innerWidth - gap) / 2;
-                    var slotHeight = Math.Max(38, _dropArea.ClientSize.Height - 12);
+                    var slotHeight = Math.Max(32, _dropArea.ClientSize.Height - 8);
 
                     for (int i = 0; i < _items.Count; i++)
                     {
                         var card = BuildFileCard(_items[i], slotWidth, slotHeight);
-                        card.Location = new Point(6 + i * (slotWidth + gap), 6);
+                        card.Location = new Point(6 + i * (slotWidth + gap), 4);
                         _dropArea.Controls.Add(card);
                     }
 
                     if (_items.Count < MaxFiles)
                     {
                         var addSlot = BuildAddSlot(slotWidth, slotHeight);
-                        addSlot.Location = new Point(6 + _items.Count * (slotWidth + gap), 6);
+                        addSlot.Location = new Point(6 + _items.Count * (slotWidth + gap), 4);
                         _dropArea.Controls.Add(addSlot);
                     }
                 }

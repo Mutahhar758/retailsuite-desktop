@@ -48,8 +48,7 @@ namespace ERP
             InitializeSalePriceColumns();
             dgvSale.Rows.Add();
             UserInfo.ApplyFormPermissions(this, AppResource.Purchases);
-            _attachmentsControl.Configure("purchases");
-            tbDetail.Controls.Add(_attachmentsControl);
+            _attachmentsControl.AttachToContainer(tbDetail, "purchases");
         }
 
         private void InitializeSalePriceColumns()
