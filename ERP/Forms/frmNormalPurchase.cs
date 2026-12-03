@@ -200,12 +200,13 @@ namespace ERP
         private async System.Threading.Tasks.Task LoadLookupsAsync()
         {
             var accountsTask = _chartOfAccountApiService.GetSupplierAccountsAsync();
+            var allPartiesTask = _chartOfAccountApiService.GetCustomerAccountsAsync();
             var narrationsTask = _narrationApiService.GetLookupAsync();
             var categoriesTask = _itemCategoryApiService.GetLookupAsync();
             var unitsTask = _unitApiService.GetLookupAsync();
             var itemsTask = _inventoryApiService.GetLookupAsync(null, true);
             var cashBankTask = _chartOfAccountApiService.GetCashBankAccountsAsync();
-            await System.Threading.Tasks.Task.WhenAll(accountsTask, narrationsTask, categoriesTask, unitsTask, itemsTask, cashBankTask);
+            await System.Threading.Tasks.Task.WhenAll(accountsTask, allPartiesTask, narrationsTask, categoriesTask, unitsTask, itemsTask, cashBankTask);
 
             dtItems.Rows.Clear();
             foreach (var item in itemsTask.Result)
@@ -230,10 +231,12 @@ namespace ERP
                 dtNarration.Rows.Add(n.Code, n.Title);
 
             dtCashBankAccounts.Rows.Clear();
+            _cashBankAccountIds.Clear();
             _defaultCashAccountId = null;
             foreach (var cb in cashBankTask.Result)
             {
                 dtCashBankAccounts.Rows.Add(cb.Account, cb.Title);
+                _cashBankAccountIds.Add(cb.Account);
                 if (_defaultCashAccountId == null && (cb.Account.StartsWith(AccountHead.DefaultCashPrefix) || cb.Title.IndexOf("Cash", StringComparison.OrdinalIgnoreCase) >= 0))
                 {
                     _defaultCashAccountId = cb.Account;
@@ -242,6 +245,13 @@ namespace ERP
             if (_defaultCashAccountId == null && dtCashBankAccounts.Rows.Count > 0)
             {
                 _defaultCashAccountId = dtCashBankAccounts.Rows[0]["Account"].ToString();
+            }
+            foreach (var a in allPartiesTask.Result)
+            {
+                if (string.IsNullOrWhiteSpace(a.Account) || _cashBankAccountIds.Contains(a.Account))
+                    continue;
+                string typeLabel = string.Equals(a.AccountType, "Vendor", StringComparison.OrdinalIgnoreCase) ? "Vendor" : "Customer";
+                dtCashBankAccounts.Rows.Add(a.Account, $"[Party Transfer - {typeLabel}] {a.Title}");
             }
 
             clnPayAccount.DataSource = dtCashBankAccounts;
@@ -1002,6 +1012,8 @@ namespace ERP
             return list;
         }
 
+        private readonly HashSet<string> _cashBankAccountIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         private string GetNextAvailableAccountId()
         {
             if (dtCashBankAccounts == null || dtCashBankAccounts.Rows.Count == 0)
@@ -1019,7 +1031,7 @@ namespace ERP
             foreach (DataRow row in dtCashBankAccounts.Rows)
             {
                 var acc = row["Account"]?.ToString();
-                if (!string.IsNullOrWhiteSpace(acc) && !usedAccIds.Contains(acc))
+                if (!string.IsNullOrWhiteSpace(acc) && _cashBankAccountIds.Contains(acc) && !usedAccIds.Contains(acc))
                 {
                     return acc;
                 }
@@ -1690,6 +1702,13 @@ namespace ERP
             {
                 string voucher = txtVoucherNo.Text != "" ? txtVoucherNo.Text.Substring(3) : null;
                 bool isNew = string.IsNullOrWhiteSpace(voucher);
+                var payments = GetPaymentsList();
+                var invoicePartyId = cmbAccounts.SelectedValue?.ToString();
+                if (!string.IsNullOrWhiteSpace(invoicePartyId) && payments.Any(p => string.Equals(p.AccountId, invoicePartyId, StringComparison.OrdinalIgnoreCase)))
+                {
+                    MessageBox.Show("Direct party transfer cannot target the same supplier as the purchase bill.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
 
                 if (isNew)
                 {
@@ -1704,7 +1723,7 @@ namespace ERP
                         SellerCnic = ApiSession.HasMobileShopFeature && txtSellerCnic != null ? txtSellerCnic.Text.Trim() : null,
                         SellerContact = ApiSession.HasMobileShopFeature && txtSellerContact != null ? txtSellerContact.Text.Trim() : null,
                         Lines = lines,
-                        Payments = GetPaymentsList()
+                        Payments = payments
                     };
                     voucher = await _apiService.CreateAsync(createRequest);
                 }
@@ -1721,7 +1740,7 @@ namespace ERP
                         SellerCnic = ApiSession.HasMobileShopFeature && txtSellerCnic != null ? txtSellerCnic.Text.Trim() : null,
                         SellerContact = ApiSession.HasMobileShopFeature && txtSellerContact != null ? txtSellerContact.Text.Trim() : null,
                         Lines = lines,
-                        Payments = GetPaymentsList()
+                        Payments = payments
                     };
                     await _apiService.UpdateAsync(voucher, updateRequest);
                 }

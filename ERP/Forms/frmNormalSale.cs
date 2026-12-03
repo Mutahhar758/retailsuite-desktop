@@ -391,10 +391,12 @@ namespace ERP
                 dtNarration.Rows.Add(n.Code, n.Title);
 
             dtCashBankAccounts.Rows.Clear();
+            _cashBankAccountIds.Clear();
             _defaultCashAccountId = null;
             foreach (var cb in cashBankList)
             {
                 dtCashBankAccounts.Rows.Add(cb.Account, cb.Title);
+                _cashBankAccountIds.Add(cb.Account);
                 if (_defaultCashAccountId == null && (cb.Account.StartsWith(AccountHead.DefaultCashPrefix) || cb.Title.IndexOf("Cash", StringComparison.OrdinalIgnoreCase) >= 0))
                 {
                     _defaultCashAccountId = cb.Account;
@@ -403,6 +405,13 @@ namespace ERP
             if (_defaultCashAccountId == null && dtCashBankAccounts.Rows.Count > 0)
             {
                 _defaultCashAccountId = dtCashBankAccounts.Rows[0]["Account"].ToString();
+            }
+            foreach (var a in accountsList)
+            {
+                if (string.IsNullOrWhiteSpace(a.Account) || _cashBankAccountIds.Contains(a.Account))
+                    continue;
+                string typeLabel = string.Equals(a.AccountType, "Vendor", StringComparison.OrdinalIgnoreCase) ? "Vendor" : "Customer";
+                dtCashBankAccounts.Rows.Add(a.Account, $"[Party Transfer - {typeLabel}] {a.Title}");
             }
 
             clnPayAccount.DataSource = dtCashBankAccounts;
@@ -867,6 +876,12 @@ namespace ERP
                 string voucher = txtVoucherNo.Text != "" ? txtVoucherNo.Text.Substring(3) : null;
                 bool isNew = string.IsNullOrWhiteSpace(voucher);
                 var payments = GetPaymentsList();
+                var invoicePartyId = cmbAccounts.SelectedValue?.ToString();
+                if (!string.IsNullOrWhiteSpace(invoicePartyId) && payments.Any(p => string.Equals(p.AccountId, invoicePartyId, StringComparison.OrdinalIgnoreCase)))
+                {
+                    MessageBox.Show("Direct party transfer cannot target the same customer as the sale invoice.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
 
                 if (isNew)
                 {
@@ -1562,6 +1577,8 @@ namespace ERP
             return list;
         }
 
+        private readonly HashSet<string> _cashBankAccountIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         private string GetNextAvailableAccountId()
         {
             if (dtCashBankAccounts == null || dtCashBankAccounts.Rows.Count == 0)
@@ -1579,7 +1596,7 @@ namespace ERP
             foreach (DataRow row in dtCashBankAccounts.Rows)
             {
                 var acc = row["Account"]?.ToString();
-                if (!string.IsNullOrWhiteSpace(acc) && !usedAccIds.Contains(acc))
+                if (!string.IsNullOrWhiteSpace(acc) && _cashBankAccountIds.Contains(acc) && !usedAccIds.Contains(acc))
                 {
                     return acc;
                 }
