@@ -41,6 +41,7 @@ namespace ERP
         private int VoucherIndex = 0;
 
         enum Navigators { Up, Down, Home, End }
+        private readonly ERP.Controls.VoucherAttachmentsControl _attachmentsControl = new ERP.Controls.VoucherAttachmentsControl();
 
         public frmNormalPurchase()
         {
@@ -53,6 +54,9 @@ namespace ERP
             _inventoryApiService = new InventoryApiService();
             _mobileShopApiService = new MobileShopApiService();
             InitializeLookupTables();
+            InitializePartyTransferPaymentUi();
+            _attachmentsControl.Configure("purchases");
+            tbDetail.Controls.Add(_attachmentsControl);
             dgvSale.Rows.Add();
             EnableDoubleBuffering(dgvSale);
             EnableDoubleBuffering(dgvPayments);
@@ -246,12 +250,14 @@ namespace ERP
             {
                 _defaultCashAccountId = dtCashBankAccounts.Rows[0]["Account"].ToString();
             }
+
+            dtTransferParties.Rows.Clear();
             foreach (var a in allPartiesTask.Result)
             {
                 if (string.IsNullOrWhiteSpace(a.Account) || _cashBankAccountIds.Contains(a.Account))
                     continue;
                 string typeLabel = string.Equals(a.AccountType, "Vendor", StringComparison.OrdinalIgnoreCase) ? "Vendor" : "Customer";
-                dtCashBankAccounts.Rows.Add(a.Account, $"[Party Transfer - {typeLabel}] {a.Title}");
+                dtTransferParties.Rows.Add(a.Account, $"{a.Title} ({typeLabel})");
             }
 
             clnPayAccount.DataSource = dtCashBankAccounts;
@@ -359,6 +365,7 @@ namespace ERP
         {
             var lines = await _apiService.GetDetailAsync(vno);
             txtVoucherNo.Text = "PU-" + vno;
+            await _attachmentsControl.LoadForVoucherAsync(vno);
             dgvSale.Rows.Clear();
             dgvPayments.Rows.Clear();
             try
@@ -370,7 +377,7 @@ namespace ERP
                     {
                         int pIdx = dgvPayments.Rows.Add();
                         dgvPayments[clnPaySeq.Index, pIdx].Value = p.Seq > 0 ? p.Seq.ToString() : (pIdx + 1).ToString();
-                        dgvPayments[clnPayAccount.Index, pIdx].Value = p.AccountId;
+                        BindPaymentRowMode(pIdx, !_cashBankAccountIds.Contains(p.AccountId), p.AccountId);
                         dgvPayments[clnPayAmount.Index, pIdx].Value = p.Amount.ToString("N2");
                         dgvPayments[clnPayReference.Index, pIdx].Value = p.Reference ?? "";
                     }
@@ -947,13 +954,134 @@ namespace ERP
             }
         }
 
+        private const string PayModeCashBank = "Cash / Bank";
+        private const string PayModePartyTransfer = "Party Transfer";
+        private DataGridViewComboBoxColumn _clnPayMode;
+        private Button _btnAddPartyTransfer;
+        private readonly DataTable dtTransferParties = new DataTable();
+        private bool _updatingPaymentModeCell = false;
+
+        private void InitializePartyTransferPaymentUi()
+        {
+            if (dtTransferParties.Columns.Count == 0)
+            {
+                dtTransferParties.Columns.Add("Account", typeof(string));
+                dtTransferParties.Columns.Add("Title", typeof(string));
+            }
+
+            _clnPayMode = new DataGridViewComboBoxColumn
+            {
+                Name = "clnPayMode",
+                HeaderText = "Mode",
+                FlatStyle = FlatStyle.Flat,
+                Width = 112
+            };
+            _clnPayMode.Items.AddRange(PayModeCashBank, PayModePartyTransfer);
+            dgvPayments.Columns.Insert(1, _clnPayMode);
+
+            clnPaySeq.Width = 38;
+            clnPayAccount.HeaderText = "Account / Party";
+            clnPayAccount.Width = 235;
+            clnPayAmount.Width = 120;
+            clnPayReference.Width = 200;
+            clnPayDelete.Width = 42;
+
+            _btnAddPartyTransfer = new Button
+            {
+                Name = "btnAddPartyTransfer",
+                Text = "+ Party",
+                Location = new Point(btnAddPayment.Location.X, btnAddPayment.Bottom + 6),
+                Size = new Size(btnAddPayment.Width, 32),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(245, 243, 255),
+                ForeColor = Color.FromArgb(124, 58, 237),
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                UseVisualStyleBackColor = false
+            };
+            _btnAddPartyTransfer.FlatAppearance.BorderColor = Color.FromArgb(196, 181, 253);
+            _btnAddPartyTransfer.Click += btnAddPartyTransfer_Click;
+            grpPayments.Controls.Add(_btnAddPartyTransfer);
+
+            dgvPayments.CurrentCellDirtyStateChanged += (s, ev) =>
+            {
+                if (dgvPayments.IsCurrentCellDirty && dgvPayments.CurrentCell != null && dgvPayments.CurrentCell.ColumnIndex == _clnPayMode.Index)
+                {
+                    dgvPayments.CommitEdit(DataGridViewDataErrorContexts.Commit);
+                }
+            };
+            dgvPayments.CellValueChanged += (s, ev) =>
+            {
+                if (_updatingPaymentModeCell || ev.RowIndex < 0 || _clnPayMode == null) return;
+                if (ev.ColumnIndex == _clnPayMode.Index)
+                {
+                    var mode = Convert.ToString(dgvPayments[_clnPayMode.Index, ev.RowIndex].Value);
+                    bool isParty = string.Equals(mode, PayModePartyTransfer, StringComparison.OrdinalIgnoreCase);
+                    BindPaymentRowMode(ev.RowIndex, isParty, null);
+                }
+            };
+            dgvPayments.DataError += (s, ev) => { ev.ThrowException = false; };
+        }
+
+        private void BindPaymentRowMode(int rowIndex, bool isPartyTransfer, string selectedAccountId)
+        {
+            if (rowIndex < 0 || rowIndex >= dgvPayments.Rows.Count) return;
+            _updatingPaymentModeCell = true;
+            try
+            {
+                if (_clnPayMode != null)
+                {
+                    dgvPayments[_clnPayMode.Index, rowIndex].Value = isPartyTransfer ? PayModePartyTransfer : PayModeCashBank;
+                }
+
+                var accCell = dgvPayments.Rows[rowIndex].Cells[clnPayAccount.Index] as DataGridViewComboBoxCell;
+                if (accCell == null) return;
+
+                if (isPartyTransfer)
+                {
+                    var invoicePartyId = cmbAccounts.SelectedValue?.ToString();
+                    var view = new DataView(dtTransferParties);
+                    if (!string.IsNullOrWhiteSpace(invoicePartyId) && string.IsNullOrWhiteSpace(selectedAccountId))
+                    {
+                        view.RowFilter = $"Account <> '{invoicePartyId.Replace("'", "''")}'";
+                    }
+                    accCell.Value = null;
+                    accCell.DataSource = view;
+                    accCell.DisplayMember = "Title";
+                    accCell.ValueMember = "Account";
+                    if (!string.IsNullOrWhiteSpace(selectedAccountId) &&
+                        dtTransferParties.Select($"Account = '{selectedAccountId.Replace("'", "''")}'").Length > 0)
+                    {
+                        accCell.Value = selectedAccountId;
+                    }
+                }
+                else
+                {
+                    accCell.Value = null;
+                    accCell.DataSource = dtCashBankAccounts;
+                    accCell.DisplayMember = "Title";
+                    accCell.ValueMember = "Account";
+                    var targetId = !string.IsNullOrWhiteSpace(selectedAccountId) ? selectedAccountId : _defaultCashAccountId;
+                    if (!string.IsNullOrWhiteSpace(targetId) &&
+                        dtCashBankAccounts.Select($"Account = '{targetId.Replace("'", "''")}'").Length > 0)
+                    {
+                        accCell.Value = targetId;
+                    }
+                }
+            }
+            finally
+            {
+                _updatingPaymentModeCell = false;
+            }
+        }
+
         private void EnsureDefaultPaymentRow(decimal defaultAmount)
         {
             if (dgvPayments.Rows.Count == 0)
             {
                 int idx = dgvPayments.Rows.Add();
                 dgvPayments[clnPaySeq.Index, idx].Value = "1";
-                dgvPayments[clnPayAccount.Index, idx].Value = _defaultCashAccountId;
+                BindPaymentRowMode(idx, false, _defaultCashAccountId);
                 dgvPayments[clnPayAmount.Index, idx].Value = defaultAmount.ToString("N2");
                 dgvPayments[clnPayReference.Index, idx].Value = "";
             }
@@ -1061,7 +1189,25 @@ namespace ERP
 
             int newRowIdx = dgvPayments.Rows.Add();
             dgvPayments[clnPaySeq.Index, newRowIdx].Value = (newRowIdx + 1).ToString();
-            dgvPayments[clnPayAccount.Index, newRowIdx].Value = GetNextAvailableAccountId();
+            BindPaymentRowMode(newRowIdx, false, GetNextAvailableAccountId());
+            dgvPayments[clnPayAmount.Index, newRowIdx].Value = remaining.ToString("N2");
+            dgvPayments[clnPayReference.Index, newRowIdx].Value = "";
+            CalcPaymentTotals();
+
+            dgvPayments.Focus();
+            dgvPayments.CurrentCell = dgvPayments[clnPayAccount.Index, newRowIdx];
+            dgvPayments.BeginEdit(true);
+        }
+
+        private void btnAddPartyTransfer_Click(object sender, EventArgs e)
+        {
+            decimal netBill = txtTotAmount.Value;
+            decimal totalPaid = GetTotalPaid();
+            decimal remaining = netBill > totalPaid ? netBill - totalPaid : 0;
+
+            int newRowIdx = dgvPayments.Rows.Add();
+            dgvPayments[clnPaySeq.Index, newRowIdx].Value = (newRowIdx + 1).ToString();
+            BindPaymentRowMode(newRowIdx, true, null);
             dgvPayments[clnPayAmount.Index, newRowIdx].Value = remaining.ToString("N2");
             dgvPayments[clnPayReference.Index, newRowIdx].Value = "";
             CalcPaymentTotals();
@@ -1115,6 +1261,14 @@ namespace ERP
             int rowIndex = dgvPayments.CurrentCell.RowIndex;
             int colIndex = dgvPayments.CurrentCell.ColumnIndex;
 
+            if (_clnPayMode != null && colIndex == _clnPayMode.Index)
+            {
+                dgvPayments.EndEdit();
+                dgvPayments.CurrentCell = dgvPayments[clnPayAccount.Index, rowIndex];
+                dgvPayments.BeginEdit(true);
+                return true;
+            }
+
             if (colIndex == clnPayAccount.Index)
             {
                 dgvPayments.EndEdit();
@@ -1145,7 +1299,7 @@ namespace ERP
                     decimal remaining = netBill - totalPaid;
                     int newRowIdx = dgvPayments.Rows.Add();
                     dgvPayments[clnPaySeq.Index, newRowIdx].Value = (newRowIdx + 1).ToString();
-                    dgvPayments[clnPayAccount.Index, newRowIdx].Value = GetNextAvailableAccountId();
+                    BindPaymentRowMode(newRowIdx, false, GetNextAvailableAccountId());
                     dgvPayments[clnPayAmount.Index, newRowIdx].Value = remaining.ToString("N2");
                     dgvPayments[clnPayReference.Index, newRowIdx].Value = "";
                     CalcPaymentTotals();
@@ -1171,7 +1325,7 @@ namespace ERP
                     decimal remaining = netBill - totalPaid;
                     int newRowIdx = dgvPayments.Rows.Add();
                     dgvPayments[clnPaySeq.Index, newRowIdx].Value = (newRowIdx + 1).ToString();
-                    dgvPayments[clnPayAccount.Index, newRowIdx].Value = GetNextAvailableAccountId();
+                    BindPaymentRowMode(newRowIdx, false, GetNextAvailableAccountId());
                     dgvPayments[clnPayAmount.Index, newRowIdx].Value = remaining.ToString("N2");
                     dgvPayments[clnPayReference.Index, newRowIdx].Value = "";
                     CalcPaymentTotals();
@@ -1745,6 +1899,7 @@ namespace ERP
                     await _apiService.UpdateAsync(voucher, updateRequest);
                 }
 
+                await _attachmentsControl.SyncForVoucherAsync(voucher, false);
                 await FillPurchaseAsync(voucher);
                 await FillQueryAsync();
                 VoucherIndex = _queryList.FindIndex(x => x.VoucherNo == voucher);
@@ -1831,6 +1986,7 @@ namespace ERP
             txtEditBy.Text = "";
             txtBarcode.Text = "";
             txtVoucherNo.Text = "";
+            _attachmentsControl.ClearAttachments();
             lblTotAmount.Text = "0";
             txtTotAmount.Text = "0";
             txtCashReceipt.Text = "0";
@@ -1872,6 +2028,7 @@ namespace ERP
             if (txtVoucherNo.Text != "")
             {
                 txtVoucherNo.Text = "";
+            _attachmentsControl.ClearAttachments();
                 txtCreatedBy.Text = "";
                 txtEditBy.Text = "";
                 dtpDate.Value = DateTime.Now;

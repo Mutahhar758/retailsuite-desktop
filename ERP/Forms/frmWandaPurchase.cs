@@ -33,6 +33,7 @@ namespace ERP
         private int VoucherIndex = 0;
 
         enum Navigators { Up, Down, Home, End }
+        private readonly ERP.Controls.VoucherAttachmentsControl _attachmentsControl = new ERP.Controls.VoucherAttachmentsControl();
 
         public frmWandaPurchase()
         {
@@ -47,6 +48,8 @@ namespace ERP
             InitializeSalePriceColumns();
             dgvSale.Rows.Add();
             UserInfo.ApplyFormPermissions(this, AppResource.Purchases);
+            _attachmentsControl.Configure("purchases");
+            tbDetail.Controls.Add(_attachmentsControl);
         }
 
         private void InitializeSalePriceColumns()
@@ -238,6 +241,7 @@ namespace ERP
         {
             var lines = await _apiService.GetDetailAsync(vno);
             txtVoucherNo.Text = "PU-" + vno;
+            await _attachmentsControl.LoadForVoucherAsync(vno);
             dgvSale.Rows.Clear();
 
             if (lines.Count > 0)
@@ -815,6 +819,7 @@ namespace ERP
                     await _apiService.UpdateAsync(voucher, updateRequest);
                 }
 
+                await _attachmentsControl.SyncForVoucherAsync(voucher, false);
                 await FillPurchaseAsync(voucher);
                 await FillQueryAsync();
                 VoucherIndex = _queryList.FindIndex(x => x.VoucherNo == voucher);
@@ -903,6 +908,7 @@ namespace ERP
             txtCashBack.Text = "0";
             txtBalance.Text = "0";
             dgvSale.Rows.Add();
+            _attachmentsControl.ClearAttachments();
             dtpDate.Focus();
         }
 

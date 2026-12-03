@@ -47,6 +47,7 @@ namespace ERP
         enum Navigators { Up, Down, Home, End };
         int VoucherIndex = 0;
         private bool _isSaving;
+        private readonly ERP.Controls.VoucherAttachmentsControl _attachmentsControl = new ERP.Controls.VoucherAttachmentsControl();
 
         DataTable dtAccount = new DataTable();
         DataTable dtNarration = new DataTable();
@@ -66,6 +67,8 @@ namespace ERP
             this.Shown += frmPayments_Shown;
             dtpDate.KeyDown += dtpDate_KeyDown;
             cmbCashBanks.KeyDown += cmbCashBanks_KeyDown;
+            _attachmentsControl.Configure("payments");
+            tabpgDetail.Controls.Add(_attachmentsControl);
         }
 
         private void frmPayments_Shown(object sender, EventArgs e)
@@ -251,6 +254,7 @@ namespace ERP
             var lines = await _apiService.GetDetailAsync(vno, cashBankFilter);
             txtVoucherNo.Text = "PV-" + vno;
             VoucherNum = vno;
+            await _attachmentsControl.LoadForVoucherAsync(vno);
             dgvExpenses.Rows.Clear();
             if (lines.Count > 0)
             {
@@ -702,6 +706,7 @@ namespace ERP
                             await _apiService.UpdateAsync(voucher, updateRequest);
                         }
 
+                        await _attachmentsControl.SyncForVoucherAsync(voucher, false);
                         await FillPaymentAsync(voucher);
 
                         if (isNew)
@@ -801,6 +806,7 @@ namespace ERP
             lblBalance.Text = "0.00";
             txtVoucherNo.Text = "";
             VoucherNum = null;
+            _attachmentsControl.ClearAttachments();
             dgvExpenses.Rows.Add();
             if (dgvExpenses.Rows.Count > 0 && clnAccount != null)
             {

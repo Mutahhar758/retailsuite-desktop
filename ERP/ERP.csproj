@@ -258,6 +258,7 @@
     <Compile Include="Services\Offline\OfflineVoucherGenerator.cs" />
     <Compile Include="Services\Legacy\SaleReturnApiService.cs" />
     <Compile Include="Services\Legacy\SaleSupplyApiService.cs" />
+    <Compile Include="Services\Legacy\VoucherAttachmentApiService.cs" />
     <Compile Include="Services\Legacy\StockAdjustmentApiService.cs" />
     <Compile Include="Services\Legacy\SupplyOrderApiService.cs" />
     <Compile Include="Services\Legacy\BomApiService.cs" />
@@ -298,6 +299,9 @@
     </Compile>
     <Compile Include="Component1.Designer.cs">
       <DependentUpon>Component1.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Controls\VoucherAttachmentsControl.cs">
+      <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Controls\PaginationControl.cs">
       <SubType>UserControl</SubType>

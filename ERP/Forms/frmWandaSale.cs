@@ -46,6 +46,7 @@ namespace ERP
         }
 
         enum Navigators { Up, Down, Home, End }
+        private readonly ERP.Controls.VoucherAttachmentsControl _attachmentsControl = new ERP.Controls.VoucherAttachmentsControl();
 
         public frmWandaSale()
         {
@@ -61,6 +62,8 @@ namespace ERP
             dgvSale.Rows.Add();
             SetupGridContextMenu();
             UserInfo.ApplyFormPermissions(this, AppResource.Sales);
+            _attachmentsControl.Configure("sales");
+            tbDetail.Controls.Add(_attachmentsControl);
         }
 
         private void SetupGridContextMenu()
@@ -420,6 +423,10 @@ namespace ERP
             }
             txtVoucherNo.Text = "SL-" + vno;
             VoucherNum = vno;
+            if (!ApiSession.IsOfflineMode)
+                await _attachmentsControl.LoadForVoucherAsync(vno);
+            else
+                _attachmentsControl.ClearAttachments();
             dgvSale.Rows.Clear();
 
             if (lines.Count > 0)
@@ -675,6 +682,8 @@ namespace ERP
                     await _apiService.UpdateAsync(voucher, updateRequest);
                 }
 
+                if (!ApiSession.IsOfflineMode)
+                    await _attachmentsControl.SyncForVoucherAsync(voucher, false);
                 await FillSaleAsync(voucher);
                 await FillQueryAsync();
                 VoucherIndex = _queryList.FindIndex(x => x.VoucherNo == voucher);
@@ -1404,6 +1413,7 @@ namespace ERP
             txtBarcode.Text = "";
             txtVoucherNo.Text = "";
             VoucherNum = null;
+            _attachmentsControl.ClearAttachments();
             _originalAccountId = null;
             txtTotAmount.Text = "0";
             txtCashReceipt.Text = "0";
