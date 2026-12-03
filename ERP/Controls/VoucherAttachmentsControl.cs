@@ -96,6 +96,21 @@ namespace ERP.Controls
             container.SuspendLayout();
             try
             {
+                Control stretchingGrid = null;
+                foreach (Control c in container.Controls)
+                {
+                    if (c == this) continue;
+                    bool hasTop = (c.Anchor & AnchorStyles.Top) == AnchorStyles.Top;
+                    bool hasBottom = (c.Anchor & AnchorStyles.Bottom) == AnchorStyles.Bottom;
+                    if (hasTop && hasBottom)
+                    {
+                        stretchingGrid = c;
+                        break;
+                    }
+                }
+
+                int gridBottom = stretchingGrid != null ? stretchingGrid.Bottom : int.MaxValue;
+
                 foreach (Control c in container.Controls)
                 {
                     if (c == this) continue;
@@ -106,7 +121,7 @@ namespace ERP.Controls
                     {
                         c.Height = Math.Max(90, c.Height - delta);
                     }
-                    else if (hasBottom)
+                    else if (hasBottom || c.Top >= gridBottom - 4)
                     {
                         c.Top -= delta;
                     }
