@@ -172,6 +172,8 @@ namespace ERP
         public const string IncomeSummary = "IncomeSummary";
         public const string ProfitByCustomer = "ProfitByCustomer";
         public const string ProfitByItem = "ProfitByItem";
+        public const string SaleSummary = "SaleSummary";
+        public const string PurchaseSummary = "PurchaseSummary";
         public const string BalanceSheet = "BalanceSheet";
         public const string CustomerBill = "CustomerBill";
         public const string VendorBill = "VendorBill";

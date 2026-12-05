@@ -1105,6 +1105,88 @@ namespace ERP.Services.Legacy
             }
         }
 
+        public async Task<SaleSummaryDto> GetSaleSummaryAsync(DateTime fromDate, DateTime toDate, string groupBy = "day", string customerAccount = null)
+        {
+            var url = Endpoint + "/sale-summary?fromDate=" + Uri.EscapeDataString(fromDate.ToString("yyyy-MM-dd"))
+                + "&toDate=" + Uri.EscapeDataString(toDate.ToString("yyyy-MM-dd"))
+                + "&groupBy=" + Uri.EscapeDataString(string.IsNullOrWhiteSpace(groupBy) ? "day" : groupBy);
+
+            if (!string.IsNullOrWhiteSpace(customerAccount))
+            {
+                url += "&customerAccount=" + Uri.EscapeDataString(customerAccount);
+            }
+
+            using (var client = CreateClient(includeTenantId: true))
+            {
+                var response = await client.GetAsync(url);
+                await EnsureSuccessWithServerMessageAsync(response);
+
+                var json = await response.Content.ReadAsStringAsync();
+                var payload = JsonConvert.DeserializeObject<HttpResponseDto<SaleSummaryDto>>(json);
+                return payload != null && payload.Body != null ? payload.Body : new SaleSummaryDto();
+            }
+        }
+
+        public async Task<byte[]> GetSaleSummaryPdfAsync(DateTime fromDate, DateTime toDate, string groupBy = "day", string customerAccount = null)
+        {
+            var url = Endpoint + "/sale-summary/pdf?fromDate=" + Uri.EscapeDataString(fromDate.ToString("yyyy-MM-dd"))
+                + "&toDate=" + Uri.EscapeDataString(toDate.ToString("yyyy-MM-dd"))
+                + "&groupBy=" + Uri.EscapeDataString(string.IsNullOrWhiteSpace(groupBy) ? "day" : groupBy);
+
+            if (!string.IsNullOrWhiteSpace(customerAccount))
+            {
+                url += "&customerAccount=" + Uri.EscapeDataString(customerAccount);
+            }
+
+            using (var client = CreateClient(includeTenantId: true))
+            {
+                var response = await client.GetAsync(url);
+                await EnsureSuccessWithServerMessageAsync(response);
+                return await response.Content.ReadAsByteArrayAsync();
+            }
+        }
+
+        public async Task<PurchaseSummaryDto> GetPurchaseSummaryAsync(DateTime fromDate, DateTime toDate, string groupBy = "day", string vendorAccount = null)
+        {
+            var url = Endpoint + "/purchase-summary?fromDate=" + Uri.EscapeDataString(fromDate.ToString("yyyy-MM-dd"))
+                + "&toDate=" + Uri.EscapeDataString(toDate.ToString("yyyy-MM-dd"))
+                + "&groupBy=" + Uri.EscapeDataString(string.IsNullOrWhiteSpace(groupBy) ? "day" : groupBy);
+
+            if (!string.IsNullOrWhiteSpace(vendorAccount))
+            {
+                url += "&vendorAccount=" + Uri.EscapeDataString(vendorAccount);
+            }
+
+            using (var client = CreateClient(includeTenantId: true))
+            {
+                var response = await client.GetAsync(url);
+                await EnsureSuccessWithServerMessageAsync(response);
+
+                var json = await response.Content.ReadAsStringAsync();
+                var payload = JsonConvert.DeserializeObject<HttpResponseDto<PurchaseSummaryDto>>(json);
+                return payload != null && payload.Body != null ? payload.Body : new PurchaseSummaryDto();
+            }
+        }
+
+        public async Task<byte[]> GetPurchaseSummaryPdfAsync(DateTime fromDate, DateTime toDate, string groupBy = "day", string vendorAccount = null)
+        {
+            var url = Endpoint + "/purchase-summary/pdf?fromDate=" + Uri.EscapeDataString(fromDate.ToString("yyyy-MM-dd"))
+                + "&toDate=" + Uri.EscapeDataString(toDate.ToString("yyyy-MM-dd"))
+                + "&groupBy=" + Uri.EscapeDataString(string.IsNullOrWhiteSpace(groupBy) ? "day" : groupBy);
+
+            if (!string.IsNullOrWhiteSpace(vendorAccount))
+            {
+                url += "&vendorAccount=" + Uri.EscapeDataString(vendorAccount);
+            }
+
+            using (var client = CreateClient(includeTenantId: true))
+            {
+                var response = await client.GetAsync(url);
+                await EnsureSuccessWithServerMessageAsync(response);
+                return await response.Content.ReadAsByteArrayAsync();
+            }
+        }
+
         public async Task<byte[]> GetProfitByCustomerPdfAsync(DateTime fromDate, DateTime toDate, string customerAccount = null)
         {
             var url = Endpoint + "/profit-by-customer/pdf?fromDate=" + Uri.EscapeDataString(fromDate.ToString("yyyy-MM-dd"))
@@ -2210,5 +2292,197 @@ namespace ERP.Services.Legacy
 
         [JsonProperty("grossMarginPct")]
         public decimal GrossMarginPct { get; set; }
+    }
+
+    public class SaleSummaryDto
+    {
+        [JsonProperty("fromDate")]
+        public DateTime FromDate { get; set; }
+
+        [JsonProperty("toDate")]
+        public DateTime ToDate { get; set; }
+
+        [JsonProperty("groupBy")]
+        public string GroupBy { get; set; } = "day";
+
+        [JsonProperty("totalInvoices")]
+        public int TotalInvoices { get; set; }
+
+        [JsonProperty("totalReturnInvoices")]
+        public int TotalReturnInvoices { get; set; }
+
+        [JsonProperty("totalQty")]
+        public decimal TotalQty { get; set; }
+
+        [JsonProperty("totalReturnQty")]
+        public decimal TotalReturnQty { get; set; }
+
+        [JsonProperty("netQty")]
+        public decimal NetQty { get; set; }
+
+        [JsonProperty("totalGrossSales")]
+        public decimal TotalGrossSales { get; set; }
+
+        [JsonProperty("totalDiscount")]
+        public decimal TotalDiscount { get; set; }
+
+        [JsonProperty("totalReturnAmount")]
+        public decimal TotalReturnAmount { get; set; }
+
+        [JsonProperty("totalNetSales")]
+        public decimal TotalNetSales { get; set; }
+
+        [JsonProperty("totalCashReceived")]
+        public decimal TotalCashReceived { get; set; }
+
+        [JsonProperty("totalCreditBalance")]
+        public decimal TotalCreditBalance { get; set; }
+
+        [JsonProperty("periodCount")]
+        public int PeriodCount { get; set; }
+
+        [JsonProperty("lines")]
+        public List<SaleSummaryLineDto> Lines { get; set; } = new List<SaleSummaryLineDto>();
+    }
+
+    public class SaleSummaryLineDto
+    {
+        [JsonProperty("periodKey")]
+        public string PeriodKey { get; set; }
+
+        [JsonProperty("periodLabel")]
+        public string PeriodLabel { get; set; }
+
+        [JsonProperty("periodDate")]
+        public DateTime PeriodDate { get; set; }
+
+        [JsonProperty("invoiceCount")]
+        public int InvoiceCount { get; set; }
+
+        [JsonProperty("returnCount")]
+        public int ReturnCount { get; set; }
+
+        [JsonProperty("salesQty")]
+        public decimal SalesQty { get; set; }
+
+        [JsonProperty("returnQty")]
+        public decimal ReturnQty { get; set; }
+
+        [JsonProperty("netQty")]
+        public decimal NetQty { get; set; }
+
+        [JsonProperty("grossSales")]
+        public decimal GrossSales { get; set; }
+
+        [JsonProperty("discount")]
+        public decimal Discount { get; set; }
+
+        [JsonProperty("returnAmount")]
+        public decimal ReturnAmount { get; set; }
+
+        [JsonProperty("netSales")]
+        public decimal NetSales { get; set; }
+
+        [JsonProperty("cashReceived")]
+        public decimal CashReceived { get; set; }
+
+        [JsonProperty("creditBalance")]
+        public decimal CreditBalance { get; set; }
+    }
+
+    public class PurchaseSummaryDto
+    {
+        [JsonProperty("fromDate")]
+        public DateTime FromDate { get; set; }
+
+        [JsonProperty("toDate")]
+        public DateTime ToDate { get; set; }
+
+        [JsonProperty("groupBy")]
+        public string GroupBy { get; set; } = "day";
+
+        [JsonProperty("totalInvoices")]
+        public int TotalInvoices { get; set; }
+
+        [JsonProperty("totalReturnInvoices")]
+        public int TotalReturnInvoices { get; set; }
+
+        [JsonProperty("totalQty")]
+        public decimal TotalQty { get; set; }
+
+        [JsonProperty("totalReturnQty")]
+        public decimal TotalReturnQty { get; set; }
+
+        [JsonProperty("netQty")]
+        public decimal NetQty { get; set; }
+
+        [JsonProperty("totalGrossPurchases")]
+        public decimal TotalGrossPurchases { get; set; }
+
+        [JsonProperty("totalDiscount")]
+        public decimal TotalDiscount { get; set; }
+
+        [JsonProperty("totalReturnAmount")]
+        public decimal TotalReturnAmount { get; set; }
+
+        [JsonProperty("totalNetPurchases")]
+        public decimal TotalNetPurchases { get; set; }
+
+        [JsonProperty("totalCashPaid")]
+        public decimal TotalCashPaid { get; set; }
+
+        [JsonProperty("totalCreditBalance")]
+        public decimal TotalCreditBalance { get; set; }
+
+        [JsonProperty("periodCount")]
+        public int PeriodCount { get; set; }
+
+        [JsonProperty("lines")]
+        public List<PurchaseSummaryLineDto> Lines { get; set; } = new List<PurchaseSummaryLineDto>();
+    }
+
+    public class PurchaseSummaryLineDto
+    {
+        [JsonProperty("periodKey")]
+        public string PeriodKey { get; set; }
+
+        [JsonProperty("periodLabel")]
+        public string PeriodLabel { get; set; }
+
+        [JsonProperty("periodDate")]
+        public DateTime PeriodDate { get; set; }
+
+        [JsonProperty("invoiceCount")]
+        public int InvoiceCount { get; set; }
+
+        [JsonProperty("returnCount")]
+        public int ReturnCount { get; set; }
+
+        [JsonProperty("purchaseQty")]
+        public decimal PurchaseQty { get; set; }
+
+        [JsonProperty("returnQty")]
+        public decimal ReturnQty { get; set; }
+
+        [JsonProperty("netQty")]
+        public decimal NetQty { get; set; }
+
+        [JsonProperty("grossPurchases")]
+        public decimal GrossPurchases { get; set; }
+
+        [JsonProperty("discount")]
+        public decimal Discount { get; set; }
+
+        [JsonProperty("returnAmount")]
+        public decimal ReturnAmount { get; set; }
+
+        [JsonProperty("netPurchases")]
+        public decimal NetPurchases { get; set; }
+
+        [JsonProperty("cashPaid")]
+        public decimal CashPaid { get; set; }
+
+        [JsonProperty("creditBalance")]
+        public decimal CreditBalance { get; set; }
     }
 }

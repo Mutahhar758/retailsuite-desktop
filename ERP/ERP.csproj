@@ -885,6 +885,12 @@
     <Compile Include="Reporting\ProfitByItemViewer.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Reporting\SaleSummaryViewer.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Reporting\PurchaseSummaryViewer.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <EmbeddedResource Include="Component1.resx">
       <DependentUpon>Component1.cs</DependentUpon>
       <SubType>Designer</SubType>

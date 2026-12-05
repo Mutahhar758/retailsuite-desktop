@@ -318,6 +318,8 @@ namespace ERP
             customerBalanceRecovery2ToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.CustomerBalanceRecovery);
             profitByCustomer2ToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.ProfitByCustomer);
             profitByItem2ToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.ProfitByItem);
+            saleSummary2ToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.SaleSummary);
+            purchaseSummary2ToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.PurchaseSummary);
             envelope2ToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.EnvelopeReport);
             barcode2ToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.BarcodeReport);
             shipmentLabelTag2ToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.ShipmentLabelReport);
@@ -330,6 +332,7 @@ namespace ERP
                 customerBill2ToolStripMenuItem.Visible || vendorBill2ToolStripMenuItem.Visible || purchaseSupplyComparison2ToolStripMenuItem.Visible ||
                 customerBalanceRecovery2ToolStripMenuItem.Visible ||
                 profitByCustomer2ToolStripMenuItem.Visible || profitByItem2ToolStripMenuItem.Visible ||
+                saleSummary2ToolStripMenuItem.Visible || purchaseSummary2ToolStripMenuItem.Visible ||
                 miscReports2ToolStripMenuItem.Visible;
             
             configurationToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.PrinterSettings);
@@ -891,6 +894,20 @@ namespace ERP
         private void profitByItem2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.ProfitByItemViewer viewer = new ERP.Reporting.ProfitByItemViewer();
+            viewer.MdiParent = this;
+            viewer.Show();
+        }
+
+        private void saleSummary2ToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            ERP.Reporting.SaleSummaryViewer viewer = new ERP.Reporting.SaleSummaryViewer();
+            viewer.MdiParent = this;
+            viewer.Show();
+        }
+
+        private void purchaseSummary2ToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            ERP.Reporting.PurchaseSummaryViewer viewer = new ERP.Reporting.PurchaseSummaryViewer();
             viewer.MdiParent = this;
             viewer.Show();
         }
