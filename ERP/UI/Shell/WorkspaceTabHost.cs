@@ -44,10 +44,10 @@ namespace ERP.UI.Shell
             _tabStrip = new FlowLayoutPanel
             {
                 Dock = DockStyle.Top,
-                Height = 38,
+                Height = 30,
                 WrapContents = false,
                 AutoScroll = false,
-                Padding = new Padding(8, 4, 8, 0),
+                Padding = new Padding(6, 2, 6, 0),
                 Tag = "no-theme"
             };
             _tabStrip.Paint += (s, e) =>
@@ -122,9 +122,9 @@ namespace ERP.UI.Shell
             form.FormBorderStyle = FormBorderStyle.None;
             form.Dock = DockStyle.Fill;
             form.WindowState = FormWindowState.Normal;
+            form.AutoScroll = true;
 
-            bool isReportViewer = form.GetType().Namespace != null && form.GetType().Namespace.Contains("Reporting");
-            UiStyler.Apply(form, showShortcutBar: !isReportViewer);
+            UiStyler.Apply(form, showShortcutBar: false);
 
             string title = string.IsNullOrWhiteSpace(form.Text) ? form.Name : form.Text;
 
@@ -140,9 +140,9 @@ namespace ERP.UI.Shell
             var headerBar = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 34,
+                Height = 26,
                 BackColor = AppTheme.SurfaceBg,
-                Padding = new Padding(12, 0, 0, 0),
+                Padding = new Padding(10, 0, 0, 0),
                 Tag = "no-theme"
             };
             headerBar.Paint += (s, pe) =>
@@ -245,10 +245,10 @@ namespace ERP.UI.Shell
         {
             var tabPanel = new Panel
             {
-                Height = 32,
+                Height = 26,
                 AutoSize = true,
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                Padding = new Padding(10, 0, entry.Closable ? 4 : 10, 0),
+                Padding = new Padding(8, 0, entry.Closable ? 2 : 8, 0),
                 Margin = new Padding(0, 0, 4, 0),
                 Cursor = Cursors.Hand,
                 Tag = "no-theme"
@@ -260,7 +260,7 @@ namespace ERP.UI.Shell
                 AutoSize = true,
                 Font = AppTheme.SmallFont,
                 TextAlign = ContentAlignment.MiddleLeft,
-                Padding = new Padding(0, 7, entry.Closable ? 4 : 0, 0),
+                Padding = new Padding(0, 4, entry.Closable ? 4 : 0, 0),
                 Cursor = Cursors.Hand,
                 Tag = "no-theme"
             };

@@ -22,8 +22,9 @@ namespace ERP
 
         private WorkspaceTabHost _workspace;
         private HomeDashboardControl _homeDashboard;
-        private Panel _modernTopBar;
-        private Button _btnThemeToggle;
+        private ToolStripButton _tsBtnQuickLaunch;
+        private ToolStripButton _tsBtnThemeToggle;
+        private ToolStripStatusLabel _stShortcutHints;
         private List<NavEntry> _navEntries = new List<NavEntry>();
 
         public frmMainMenu()
@@ -55,99 +56,48 @@ namespace ERP
                 IsMdiContainer = false;
                 menuStrip1.Visible = true;
                 menuStrip1.Dock = DockStyle.Top;
-                menuStrip1.Padding = new Padding(8, 4, 8, 4);
+                menuStrip1.Padding = new Padding(8, 3, 8, 3);
                 lblCompanyName.Visible = false;
                 lblUrCompanyName.Visible = false;
                 picLogo.Visible = false;
 
-                _modernTopBar = new Panel
+                // Embed Quick Launch (Ctrl+K) and Theme Toggle directly on the right side of menuStrip1
+                // to save 40px of vertical height on 1366x768 screens.
+                _tsBtnThemeToggle = new ToolStripButton(AppTheme.IsDark ? "Light Mode" : "Dark Mode")
                 {
-                    Dock = DockStyle.Top,
-                    Height = 40,
-                    BackColor = AppTheme.SubtleSurfaceBg,
-                    Padding = new Padding(10, 5, 10, 5),
-                    Tag = "no-theme"
-                };
-                _modernTopBar.Paint += (s, pe) =>
-                {
-                    using (var pen = new Pen(AppTheme.BorderColor, 1))
-                        pe.Graphics.DrawLine(pen, 0, _modernTopBar.Height - 1, _modernTopBar.Width, _modernTopBar.Height - 1);
-                };
-
-                var btnHome = new Button
-                {
-                    Text = "Home",
-                    Dock = DockStyle.Left,
-                    Width = 72,
-                    FlatStyle = FlatStyle.Flat,
-                    BackColor = AppTheme.SurfaceBg,
-                    ForeColor = AppTheme.TextPrimary,
+                    Alignment = ToolStripItemAlignment.Right,
+                    DisplayStyle = ToolStripItemDisplayStyle.Text,
                     Font = AppTheme.SmallBoldFont,
-                    Cursor = Cursors.Hand,
-                    TabStop = false,
-                    Tag = "no-theme"
+                    Margin = new Padding(6, 0, 0, 0)
                 };
-                btnHome.FlatAppearance.BorderSize = 1;
-                btnHome.FlatAppearance.BorderColor = AppTheme.BorderColor;
-                btnHome.Click += (s, e) => _workspace?.ActivateHome();
-
-                var spacer = new Panel { Dock = DockStyle.Left, Width = 8, BackColor = Color.Transparent, Tag = "no-theme" };
-
-                var btnSearchPill = new Button
-                {
-                    Text = "  Quick Launch — search forms, vouchers, reports...   (Ctrl+K)",
-                    Dock = DockStyle.Left,
-                    Width = 360,
-                    FlatStyle = FlatStyle.Flat,
-                    BackColor = AppTheme.SurfaceBg,
-                    ForeColor = AppTheme.TextSecondary,
-                    Font = AppTheme.SmallFont,
-                    TextAlign = ContentAlignment.MiddleLeft,
-                    Cursor = Cursors.Hand,
-                    TabStop = false,
-                    Tag = "no-theme"
-                };
-                btnSearchPill.FlatAppearance.BorderSize = 1;
-                btnSearchPill.FlatAppearance.BorderColor = AppTheme.BorderColor;
-                btnSearchPill.Click += (s, e) => OpenCommandPalette();
-
-                _btnThemeToggle = new Button
-                {
-                    Text = AppTheme.IsDark ? "Light Mode" : "Dark Mode",
-                    Dock = DockStyle.Right,
-                    Width = 96,
-                    FlatStyle = FlatStyle.Flat,
-                    BackColor = AppTheme.SurfaceBg,
-                    ForeColor = AppTheme.TextPrimary,
-                    Font = AppTheme.SmallBoldFont,
-                    Cursor = Cursors.Hand,
-                    TabStop = false,
-                    Tag = "no-theme"
-                };
-                _btnThemeToggle.FlatAppearance.BorderSize = 1;
-                _btnThemeToggle.FlatAppearance.BorderColor = AppTheme.BorderColor;
-                _btnThemeToggle.Click += (s, e) =>
+                _tsBtnThemeToggle.Click += (s, e) =>
                 {
                     AppTheme.ToggleTheme();
-                    _modernTopBar.BackColor = AppTheme.SubtleSurfaceBg;
-                    btnHome.BackColor = AppTheme.SurfaceBg;
-                    btnHome.ForeColor = AppTheme.TextPrimary;
-                    btnHome.FlatAppearance.BorderColor = AppTheme.BorderColor;
-                    btnSearchPill.BackColor = AppTheme.SurfaceBg;
-                    btnSearchPill.ForeColor = AppTheme.TextSecondary;
-                    btnSearchPill.FlatAppearance.BorderColor = AppTheme.BorderColor;
-                    _btnThemeToggle.Text = AppTheme.IsDark ? "Light Mode" : "Dark Mode";
-                    _btnThemeToggle.BackColor = AppTheme.SurfaceBg;
-                    _btnThemeToggle.ForeColor = AppTheme.TextPrimary;
-                    _btnThemeToggle.FlatAppearance.BorderColor = AppTheme.BorderColor;
-                    _modernTopBar.Invalidate();
+                    _tsBtnThemeToggle.Text = AppTheme.IsDark ? "Light Mode" : "Dark Mode";
                     ApplyStatusStripTheme();
                 };
 
-                _modernTopBar.Controls.Add(btnSearchPill);
-                _modernTopBar.Controls.Add(spacer);
-                _modernTopBar.Controls.Add(btnHome);
-                _modernTopBar.Controls.Add(_btnThemeToggle);
+                _tsBtnQuickLaunch = new ToolStripButton("Search (Ctrl+K)")
+                {
+                    Alignment = ToolStripItemAlignment.Right,
+                    DisplayStyle = ToolStripItemDisplayStyle.Text,
+                    Font = AppTheme.SmallBoldFont,
+                    Margin = new Padding(6, 0, 4, 0)
+                };
+                _tsBtnQuickLaunch.Click += (s, e) => OpenCommandPalette();
+
+                menuStrip1.Items.Add(_tsBtnThemeToggle);
+                menuStrip1.Items.Add(_tsBtnQuickLaunch);
+
+                // Show keyboard shortcut hints in statusStrip1 instead of taking 26px out of every form
+                _stShortcutHints = new ToolStripStatusLabel
+                {
+                    Spring = true,
+                    TextAlign = ContentAlignment.MiddleRight,
+                    Font = AppTheme.SmallFont,
+                    Text = "Enter: Next  |  Shift+Enter: Back  |  Ctrl+S: Save  |  Ctrl+N: New  |  Ctrl+P: Print  |  Ctrl+K: Search  |  Ctrl+W: Close"
+                };
+                statusStrip1.Items.Add(_stShortcutHints);
 
                 _homeDashboard = new HomeDashboardControl();
                 _homeDashboard.OpenCommandPaletteRequested += OpenCommandPalette;
@@ -156,11 +106,8 @@ namespace ERP
                 _workspace.SetHomeControl(_homeDashboard, "Home");
 
                 Controls.Add(_workspace);
-                Controls.Add(_modernTopBar);
 
-                // Ensure dock order from top: menuStrip1 -> _modernTopBar -> _workspace (Fill)
                 menuStrip1.SendToBack();
-                _modernTopBar.BringToFront();
                 _workspace.BringToFront();
 
                 FastEntryManager.GlobalQuickLaunchRequested = OpenCommandPalette;
@@ -181,6 +128,8 @@ namespace ERP
                 menuStrip1.Renderer = new ModernMenuRenderer();
                 menuStrip1.BackColor = AppTheme.IsDark ? Color.FromArgb(15, 23, 42) : Color.White;
                 menuStrip1.ForeColor = AppTheme.TextPrimary;
+                if (_tsBtnQuickLaunch != null) _tsBtnQuickLaunch.ForeColor = AppTheme.Primary;
+                if (_tsBtnThemeToggle != null) _tsBtnThemeToggle.ForeColor = AppTheme.TextSecondary;
                 menuStrip1.Invalidate();
             }
 
@@ -192,6 +141,7 @@ namespace ERP
             toolStripStatusLabel2.ForeColor = AppTheme.TextSecondary;
             StlblUserId.ForeColor = AppTheme.IsDark ? Color.FromArgb(56, 189, 248) : AppTheme.Primary;
             StConStatus.ForeColor = AppTheme.IsDark ? Color.FromArgb(52, 211, 153) : AppTheme.Success;
+            if (_stShortcutHints != null) _stShortcutHints.ForeColor = AppTheme.TextSecondary;
         }
 
         private void RefreshModernNavigation()

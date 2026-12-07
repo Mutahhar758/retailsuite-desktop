@@ -50,6 +50,15 @@ namespace ERP.UI.Theme
         public static void EnableDoubleBuffering(Control control)
         {
             if (control == null) return;
+            // Only enable DoubleBuffered on safe managed containers/grids; never on native Win32
+            // compound controls (ComboBox, DateTimePicker, TextBox, TabControl) which can throw Win32Exception(1400).
+            bool isSafe = control is Form ||
+                          control is DataGridView ||
+                          control is Panel ||
+                          control is ListView ||
+                          control is SplitContainer;
+            if (!isSafe) return;
+
             try
             {
                 DoubleBufferedProp?.SetValue(control, true, null);
@@ -90,6 +99,7 @@ namespace ERP.UI.Theme
                 {
                     foreach (TabPage page in tc.TabPages)
                     {
+                        page.AutoScroll = true;
                         if (!IsOptedOut(page))
                         {
                             page.BackColor = AppTheme.CanvasBg;
@@ -227,10 +237,6 @@ namespace ERP.UI.Theme
         {
             cmb.BackColor = AppTheme.InputBg;
             cmb.ForeColor = AppTheme.TextPrimary;
-            if (cmb.FlatStyle == FlatStyle.Flat)
-            {
-                cmb.FlatStyle = FlatStyle.Standard;
-            }
         }
 
         private static bool IsOptedOut(Control c) =>
