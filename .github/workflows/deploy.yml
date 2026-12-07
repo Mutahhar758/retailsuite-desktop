@@ -24,14 +24,15 @@ jobs:
     - name: Checkout Code
       uses: actions/checkout@v4
 
-    - name: Setup NuGet
-      uses: nuget/setup-nuget@v2
-
-    - name: Restore NuGet Packages
+    - name: Verify .NET 10 SDK & Restore Packages
       shell: powershell
       run: |
-        Write-Host "Restoring NuGet packages..."
-        nuget restore RetailSuite.Desktop.sln
+        dotnet --info
+        Write-Host "Restoring NuGet packages for .NET 10 (win-x64)..."
+        dotnet restore ERP/ERP.csproj -r win-x64
+        if ($LASTEXITCODE -ne 0) {
+            throw "dotnet restore failed with exit code $LASTEXITCODE"
+        }
 
     - name: Locate MSBuild
       id: find-msbuild
@@ -128,15 +129,15 @@ jobs:
         echo "APP_REVISION=$appRevision" >> $env:GITHUB_ENV
         echo "APP_VERSION=$fullVersion" >> $env:GITHUB_ENV
 
-    - name: Publish ClickOnce Application
+    - name: Publish ClickOnce Application (.NET 10)
       shell: powershell
       run: |
         $msbuild = $env:MSBUILD_PATH
         $rev = $env:APP_REVISION
         $ver = $env:APP_VERSION
         
-        Write-Host "Building and Publishing ClickOnce (AnyCPU / msil) with Version $ver..."
-        & $msbuild ERP/ERP.csproj /target:Publish /p:Configuration=Release /p:PlatformTarget=AnyCPU /p:PublishDir="publish/" /p:ApplicationRevision=$rev /p:ApplicationVersion=$ver /v:m
+        Write-Host "Building and Publishing .NET 10 ClickOnce (Self-Contained win-x64) with Version $ver..."
+        & $msbuild ERP/ERP.csproj /target:Publish /p:Configuration=Release /p:PublishProfile=ClickOnceProfile /p:PublishDir="publish/" /p:ApplicationRevision=$rev /p:ApplicationVersion=$ver /v:m
         
         if ($LASTEXITCODE -ne 0) {
             throw "MSBuild publish failed with exit code $LASTEXITCODE"
