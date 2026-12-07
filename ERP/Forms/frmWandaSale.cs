@@ -84,11 +84,19 @@ namespace ERP
 
                 if (tbDetail != null)
                 {
+                    int hintWidth = 210;
+                    int hintX = Math.Max(grpInvoiceDetail != null ? grpInvoiceDetail.Right + 10 : 885, tbDetail.ClientSize.Width - hintWidth - 10);
+                    if (grpInvoiceDetail != null && grpInvoiceDetail.Right > hintX - 10)
+                    {
+                        grpInvoiceDetail.Width = Math.Max(600, hintX - grpInvoiceDetail.Left - 10);
+                    }
+
                     var pnlHint = new Panel
                     {
                         Name = "pnlPriceHistoryHint",
-                        Location = new System.Drawing.Point(885, 12),
-                        Size = new System.Drawing.Size(190, 82),
+                        Location = new System.Drawing.Point(hintX, 12),
+                        Size = new System.Drawing.Size(hintWidth, 82),
+                        Anchor = AnchorStyles.Top | AnchorStyles.Right,
                         BackColor = System.Drawing.Color.FromArgb(239, 246, 255),
                         BorderStyle = BorderStyle.FixedSingle,
                         Cursor = Cursors.Hand

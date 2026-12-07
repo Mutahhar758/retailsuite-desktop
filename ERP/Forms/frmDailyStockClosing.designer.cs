@@ -268,41 +268,41 @@ namespace ERP.Forms
             this.lblDate.Text = "Date:";
             this.lblDate.Font = labelFont;
             this.lblDate.ForeColor = labelColor;
-            this.lblDate.Location = new Point(14, 28);
+            this.lblDate.Location = new Point(12, 28);
             this.lblDate.AutoSize = true;
             this.dtpDate.Format = DateTimePickerFormat.Short;
             this.dtpDate.Font = inputFont;
-            this.dtpDate.Location = new Point(58, 24);
-            this.dtpDate.Size = new Size(125, 23);
+            this.dtpDate.Location = new Point(52, 24);
+            this.dtpDate.Size = new Size(115, 23);
 
             this.lblCustomer.Text = "Walk-In Customer:";
             this.lblCustomer.Font = labelFont;
             this.lblCustomer.ForeColor = labelColor;
-            this.lblCustomer.Location = new Point(198, 28);
+            this.lblCustomer.Location = new Point(176, 28);
             this.lblCustomer.AutoSize = true;
             this.cmbCustomer.Font = inputFont;
-            this.cmbCustomer.Location = new Point(310, 24);
-            this.cmbCustomer.Size = new Size(250, 23);
+            this.cmbCustomer.Location = new Point(284, 24);
+            this.cmbCustomer.Size = new Size(225, 23);
             this.cmbCustomer.DropDownStyle = ComboBoxStyle.DropDownList;
 
             this.lblVendor.Text = "Default Supplier:";
             this.lblVendor.Font = labelFont;
             this.lblVendor.ForeColor = labelColor;
-            this.lblVendor.Location = new Point(576, 28);
+            this.lblVendor.Location = new Point(520, 28);
             this.lblVendor.AutoSize = true;
             this.cmbVendor.Font = inputFont;
-            this.cmbVendor.Location = new Point(678, 24);
-            this.cmbVendor.Size = new Size(250, 23);
+            this.cmbVendor.Location = new Point(620, 24);
+            this.cmbVendor.Size = new Size(225, 23);
             this.cmbVendor.DropDownStyle = ComboBoxStyle.DropDownList;
 
             this.lblCashAcc.Text = "Cash Account:";
             this.lblCashAcc.Font = labelFont;
             this.lblCashAcc.ForeColor = labelColor;
-            this.lblCashAcc.Location = new Point(944, 28);
+            this.lblCashAcc.Location = new Point(856, 28);
             this.lblCashAcc.AutoSize = true;
             this.cmbCashAccount.Font = inputFont;
-            this.cmbCashAccount.Location = new Point(1032, 24);
-            this.cmbCashAccount.Size = new Size(250, 23);
+            this.cmbCashAccount.Location = new Point(942, 24);
+            this.cmbCashAccount.Size = new Size(245, 23);
             this.cmbCashAccount.DropDownStyle = ComboBoxStyle.DropDownList;
 
             this.lblCategory.Text = "Category:";
@@ -368,59 +368,59 @@ namespace ERP.Forms
             this.flpSalesSummary.Dock = DockStyle.Fill;
             this.flpSalesSummary.FlowDirection = FlowDirection.LeftToRight;
             this.flpSalesSummary.WrapContents = false;
-            this.flpSalesSummary.Padding = new Padding(8, 8, 8, 4);
+            this.flpSalesSummary.Padding = new Padding(4, 8, 4, 4);
 
-            this.lblCalcSaleTitle.Text = "Calculated Sale:";
-            this.lblCalcSaleTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblCalcSaleTitle.Text = "Calc Sale:";
+            this.lblCalcSaleTitle.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             this.lblCalcSaleTitle.ForeColor = Color.FromArgb(71, 85, 105);
             this.lblCalcSaleTitle.AutoSize = true;
-            this.lblCalcSaleTitle.Margin = new Padding(0, 6, 4, 0);
+            this.lblCalcSaleTitle.Margin = new Padding(0, 6, 3, 0);
 
             this.txtCalcSaleVal.ReadOnly = true;
             this.txtCalcSaleVal.TabStop = false;
             this.txtCalcSaleVal.BackColor = Color.FromArgb(241, 245, 249);
-            this.txtCalcSaleVal.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            this.txtCalcSaleVal.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
             this.txtCalcSaleVal.ForeColor = Color.FromArgb(15, 23, 42);
-            this.txtCalcSaleVal.Size = new Size(125, 26);
+            this.txtCalcSaleVal.Size = new Size(96, 26);
             this.txtCalcSaleVal.TextAlign = HorizontalAlignment.Right;
             this.txtCalcSaleVal.Text = "0.00";
-            this.txtCalcSaleVal.Margin = new Padding(0, 2, 16, 0);
+            this.txtCalcSaleVal.Margin = new Padding(0, 2, 8, 0);
 
-            this.lblActualSaleTitle.Text = "Actual Sale:";
-            this.lblActualSaleTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblActualSaleTitle.Text = "Actual:";
+            this.lblActualSaleTitle.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             this.lblActualSaleTitle.ForeColor = Color.FromArgb(22, 101, 52);
             this.lblActualSaleTitle.AutoSize = true;
-            this.lblActualSaleTitle.Margin = new Padding(0, 6, 4, 0);
+            this.lblActualSaleTitle.Margin = new Padding(0, 6, 3, 0);
 
             this.txtActualSale.BackColor = Color.FromArgb(240, 253, 244);
-            this.txtActualSale.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            this.txtActualSale.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
             this.txtActualSale.ForeColor = Color.FromArgb(22, 101, 52);
-            this.txtActualSale.Size = new Size(125, 26);
+            this.txtActualSale.Size = new Size(96, 26);
             this.txtActualSale.TextAlign = HorizontalAlignment.Right;
             this.txtActualSale.Text = "0.00";
-            this.txtActualSale.Margin = new Padding(0, 2, 4, 0);
+            this.txtActualSale.Margin = new Padding(0, 2, 3, 0);
 
             this.btnResetSaleTotal.Text = "Sync";
             this.btnResetSaleTotal.BackColor = Color.FromArgb(241, 245, 249);
             this.btnResetSaleTotal.FlatStyle = FlatStyle.Flat;
             this.btnResetSaleTotal.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
-            this.btnResetSaleTotal.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular);
+            this.btnResetSaleTotal.Font = new Font("Segoe UI", 8F, FontStyle.Regular);
             this.btnResetSaleTotal.ForeColor = Color.FromArgb(30, 41, 59);
-            this.btnResetSaleTotal.Size = new Size(48, 26);
-            this.btnResetSaleTotal.Margin = new Padding(0, 2, 16, 0);
+            this.btnResetSaleTotal.Size = new Size(44, 26);
+            this.btnResetSaleTotal.Margin = new Padding(0, 2, 8, 0);
 
-            this.lblSaleVarianceTitle.Text = "Disc / Var:";
-            this.lblSaleVarianceTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblSaleVarianceTitle.Text = "Disc/Var:";
+            this.lblSaleVarianceTitle.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             this.lblSaleVarianceTitle.ForeColor = Color.FromArgb(185, 28, 28);
             this.lblSaleVarianceTitle.AutoSize = true;
-            this.lblSaleVarianceTitle.Margin = new Padding(0, 6, 4, 0);
+            this.lblSaleVarianceTitle.Margin = new Padding(0, 6, 3, 0);
 
             this.txtSaleVarianceVal.ReadOnly = true;
             this.txtSaleVarianceVal.TabStop = false;
             this.txtSaleVarianceVal.BackColor = Color.FromArgb(254, 242, 242);
-            this.txtSaleVarianceVal.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            this.txtSaleVarianceVal.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
             this.txtSaleVarianceVal.ForeColor = Color.FromArgb(185, 28, 28);
-            this.txtSaleVarianceVal.Size = new Size(105, 26);
+            this.txtSaleVarianceVal.Size = new Size(88, 26);
             this.txtSaleVarianceVal.TextAlign = HorizontalAlignment.Right;
             this.txtSaleVarianceVal.Text = "0.00";
             this.txtSaleVarianceVal.Margin = new Padding(0, 2, 0, 0);
@@ -443,59 +443,59 @@ namespace ERP.Forms
             this.flpBuySummary.Dock = DockStyle.Fill;
             this.flpBuySummary.FlowDirection = FlowDirection.LeftToRight;
             this.flpBuySummary.WrapContents = false;
-            this.flpBuySummary.Padding = new Padding(8, 8, 8, 4);
+            this.flpBuySummary.Padding = new Padding(4, 8, 4, 4);
 
-            this.lblCalcBuyTitle.Text = "Calculated Buy:";
-            this.lblCalcBuyTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblCalcBuyTitle.Text = "Calc Buy:";
+            this.lblCalcBuyTitle.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             this.lblCalcBuyTitle.ForeColor = Color.FromArgb(71, 85, 105);
             this.lblCalcBuyTitle.AutoSize = true;
-            this.lblCalcBuyTitle.Margin = new Padding(0, 6, 4, 0);
+            this.lblCalcBuyTitle.Margin = new Padding(0, 6, 3, 0);
 
             this.txtCalcBuyVal.ReadOnly = true;
             this.txtCalcBuyVal.TabStop = false;
             this.txtCalcBuyVal.BackColor = Color.FromArgb(241, 245, 249);
-            this.txtCalcBuyVal.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            this.txtCalcBuyVal.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
             this.txtCalcBuyVal.ForeColor = Color.FromArgb(15, 23, 42);
-            this.txtCalcBuyVal.Size = new Size(125, 26);
+            this.txtCalcBuyVal.Size = new Size(96, 26);
             this.txtCalcBuyVal.TextAlign = HorizontalAlignment.Right;
             this.txtCalcBuyVal.Text = "0.00";
-            this.txtCalcBuyVal.Margin = new Padding(0, 2, 16, 0);
+            this.txtCalcBuyVal.Margin = new Padding(0, 2, 8, 0);
 
-            this.lblActualBuyTitle.Text = "Actual Buy:";
-            this.lblActualBuyTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblActualBuyTitle.Text = "Actual:";
+            this.lblActualBuyTitle.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             this.lblActualBuyTitle.ForeColor = Color.FromArgb(37, 99, 235);
             this.lblActualBuyTitle.AutoSize = true;
-            this.lblActualBuyTitle.Margin = new Padding(0, 6, 4, 0);
+            this.lblActualBuyTitle.Margin = new Padding(0, 6, 3, 0);
 
             this.txtActualBuy.BackColor = Color.FromArgb(239, 246, 255);
-            this.txtActualBuy.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            this.txtActualBuy.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
             this.txtActualBuy.ForeColor = Color.FromArgb(29, 78, 216);
-            this.txtActualBuy.Size = new Size(125, 26);
+            this.txtActualBuy.Size = new Size(96, 26);
             this.txtActualBuy.TextAlign = HorizontalAlignment.Right;
             this.txtActualBuy.Text = "0.00";
-            this.txtActualBuy.Margin = new Padding(0, 2, 4, 0);
+            this.txtActualBuy.Margin = new Padding(0, 2, 3, 0);
 
             this.btnResetBuyTotal.Text = "Sync";
             this.btnResetBuyTotal.BackColor = Color.FromArgb(241, 245, 249);
             this.btnResetBuyTotal.FlatStyle = FlatStyle.Flat;
             this.btnResetBuyTotal.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
-            this.btnResetBuyTotal.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular);
+            this.btnResetBuyTotal.Font = new Font("Segoe UI", 8F, FontStyle.Regular);
             this.btnResetBuyTotal.ForeColor = Color.FromArgb(30, 41, 59);
-            this.btnResetBuyTotal.Size = new Size(48, 26);
-            this.btnResetBuyTotal.Margin = new Padding(0, 2, 16, 0);
+            this.btnResetBuyTotal.Size = new Size(44, 26);
+            this.btnResetBuyTotal.Margin = new Padding(0, 2, 8, 0);
 
-            this.lblBuyVarianceTitle.Text = "Add / Less:";
-            this.lblBuyVarianceTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblBuyVarianceTitle.Text = "Add/Less:";
+            this.lblBuyVarianceTitle.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             this.lblBuyVarianceTitle.ForeColor = Color.FromArgb(37, 99, 235);
             this.lblBuyVarianceTitle.AutoSize = true;
-            this.lblBuyVarianceTitle.Margin = new Padding(0, 6, 4, 0);
+            this.lblBuyVarianceTitle.Margin = new Padding(0, 6, 3, 0);
 
             this.txtBuyVarianceVal.ReadOnly = true;
             this.txtBuyVarianceVal.TabStop = false;
             this.txtBuyVarianceVal.BackColor = Color.FromArgb(241, 245, 249);
-            this.txtBuyVarianceVal.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            this.txtBuyVarianceVal.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
             this.txtBuyVarianceVal.ForeColor = Color.FromArgb(37, 99, 235);
-            this.txtBuyVarianceVal.Size = new Size(105, 26);
+            this.txtBuyVarianceVal.Size = new Size(88, 26);
             this.txtBuyVarianceVal.TextAlign = HorizontalAlignment.Right;
             this.txtBuyVarianceVal.Text = "0.00";
             this.txtBuyVarianceVal.Margin = new Padding(0, 2, 0, 0);
