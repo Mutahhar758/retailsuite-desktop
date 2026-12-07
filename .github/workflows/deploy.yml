@@ -134,7 +134,7 @@ jobs:
         $ver = $env:APP_VERSION
         
         Write-Host "Restoring, Building, and Publishing .NET 10 ClickOnce (Self-Contained win-x64) with Version $ver..."
-        & $msbuild ERP/ERP.csproj /restore /p:RestoreForce=true /target:Publish /p:Configuration=Release /p:PublishProfile=ClickOnceProfile /p:PublishDir="publish/" /p:ApplicationRevision=$rev /p:ApplicationVersion=$ver /v:m
+        & $msbuild ERP/ERP.csproj /restore /p:RestoreForce=true /target:Publish /p:Configuration=Release /p:PublishProfile=ClickOnceProfile /p:GenerateManifests=true /p:ApplicationRevision=$rev /p:ApplicationVersion=$ver /v:m
         
         if ($LASTEXITCODE -ne 0) {
             throw "MSBuild publish failed with exit code $LASTEXITCODE"

@@ -82,7 +82,7 @@ if (Test-Path $assemblyInfoPath) {
 Write-Host "`nPublishing .NET 10 ClickOnce application..." -ForegroundColor Cyan
 if ($msbuild) {
     Write-Host "Using MSBuild: $msbuild" -ForegroundColor Green
-    & $msbuild $csprojPath /target:Publish /p:Configuration=Release /p:PublishProfile=ClickOnceProfile /p:ApplicationRevision=$newRev /p:ApplicationVersion=$version /v:m
+    & $msbuild $csprojPath /restore /target:Publish /p:Configuration=Release /p:PublishProfile=ClickOnceProfile /p:GenerateManifests=true /p:ApplicationRevision=$newRev /p:ApplicationVersion=$version /v:m
 } else {
     Write-Host "MSBuild not found, using dotnet publish..." -ForegroundColor Yellow
     dotnet publish $csprojPath -c Release -p:PublishProfile=ClickOnceProfile -p:ApplicationRevision=$newRev -p:ApplicationVersion=$version
