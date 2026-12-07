@@ -92,13 +92,17 @@ if ($LASTEXITCODE -ne 0) {
     throw "Publish failed with exit code $LASTEXITCODE"
 }
 
-Write-Host "Publish succeeded! Files generated in ERP\publish\" -ForegroundColor Green
+$clickOnceOut = "ERP\bin\Release\net10.0-windows\win-x64\publish"
+if (-not (Test-Path "$clickOnceOut\setup.exe")) {
+    throw "ClickOnce output '$clickOnceOut\setup.exe' was not found!"
+}
+Write-Host "Publish succeeded! Files generated in $clickOnceOut\" -ForegroundColor Green
 
 # 4. Optional Server Directory Copy
 if ($ServerDir -and $ServerDir.Trim() -ne "") {
     Write-Host "`nCopying publish files to server: $ServerDir" -ForegroundColor Cyan
     if (-not (Test-Path $ServerDir)) { New-Item -ItemType Directory -Force -Path $ServerDir | Out-Null }
-    Copy-Item -Path "ERP\publish\*" -Destination $ServerDir -Recurse -Force
+    Copy-Item -Path "$clickOnceOut\*" -Destination $ServerDir -Recurse -Force
     Write-Host "Files copied to server destination successfully." -ForegroundColor Green
 }
 

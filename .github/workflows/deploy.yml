@@ -140,22 +140,25 @@ jobs:
             throw "MSBuild publish failed with exit code $LASTEXITCODE"
         }
         
-        if (-not (Test-Path "./ERP/publish/setup.exe")) {
-            throw "Publish output './ERP/publish/setup.exe' was not generated!"
+        $clickOnceOut = "./ERP/bin/Release/net10.0-windows/win-x64/publish"
+        if (-not (Test-Path "$clickOnceOut/setup.exe")) {
+            throw "Publish output '$clickOnceOut/setup.exe' was not generated!"
         }
-        Write-Host "ClickOnce files generated successfully in ./ERP/publish/"
+        Write-Host "ClickOnce files generated successfully in $clickOnceOut"
+        echo "CLICKONCE_OUT=$clickOnceOut" >> $env:GITHUB_ENV
 
     - name: Deploy ClickOnce Files to IIS Directory
       shell: powershell
       run: |
         $destination = $env:DEPLOY_DIR
-        Write-Host "Deploying ClickOnce files to IIS directory: $destination"
+        $source = $env:CLICKONCE_OUT
+        Write-Host "Deploying ClickOnce files from $source to IIS directory: $destination"
         
         if (-not (Test-Path $destination)) {
             New-Item -ItemType Directory -Force -Path $destination | Out-Null
         }
         
         # Copy the ClickOnce publish files to the deployment folder
-        Copy-Item -Path "./ERP/publish/*" -Destination $destination -Recurse -Force
+        Copy-Item -Path "$source/*" -Destination $destination -Recurse -Force
         
         Write-Host "Deployment completed successfully to $destination for version $env:APP_VERSION"
