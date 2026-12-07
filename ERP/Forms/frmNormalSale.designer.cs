@@ -229,13 +229,13 @@ namespace ERP
             // tbDetail
             // 
             this.tbDetail.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(250)))), ((int)(((byte)(252)))));
+            this.tbDetail.Controls.Add(this.grpPayments);
+            this.tbDetail.Controls.Add(this.groupBox3);
             this.tbDetail.Controls.Add(this.groupBox2);
             this.tbDetail.Controls.Add(this.btnAddNewItem);
             this.tbDetail.Controls.Add(this.grpInvoiceDetail);
             this.tbDetail.Controls.Add(this.dgvSale);
-            this.tbDetail.Controls.Add(this.grpPayments);
             this.tbDetail.Controls.Add(this.panel1);
-            this.tbDetail.Controls.Add(this.groupBox3);
             this.tbDetail.Location = new System.Drawing.Point(4, 26);
             this.tbDetail.Name = "tbDetail";
             this.tbDetail.Padding = new System.Windows.Forms.Padding(6);
@@ -852,6 +852,8 @@ namespace ERP
             // 
             // grpPayments
             // 
+            this.grpPayments.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
             this.grpPayments.BackColor = System.Drawing.Color.White;
             this.grpPayments.Controls.Add(this.btnAddPayment);
             this.grpPayments.Controls.Add(this.dgvPayments);
@@ -866,6 +868,9 @@ namespace ERP
             // 
             // dgvPayments
             // 
+            this.dgvPayments.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
+            | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
             this.dgvPayments.AllowUserToAddRows = false;
             this.dgvPayments.AllowUserToDeleteRows = false;
             this.dgvPayments.BackgroundColor = System.Drawing.Color.White;
@@ -928,6 +933,7 @@ namespace ERP
             // 
             // btnAddPayment
             // 
+            this.btnAddPayment.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.btnAddPayment.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(239)))), ((int)(((byte)(246)))), ((int)(((byte)(255)))));
             this.btnAddPayment.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnAddPayment.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(191)))), ((int)(((byte)(219)))), ((int)(((byte)(254)))));
@@ -944,6 +950,7 @@ namespace ERP
             // 
             // groupBox3
             // 
+            this.groupBox3.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.groupBox3.BackColor = System.Drawing.Color.White;
             this.groupBox3.Controls.Add(this.txtCashBack);
             this.groupBox3.Controls.Add(this.label16);
