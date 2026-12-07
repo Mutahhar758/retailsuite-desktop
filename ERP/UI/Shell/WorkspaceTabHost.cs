@@ -118,17 +118,23 @@ namespace ERP.UI.Shell
                 key = key + "_" + Guid.NewGuid().ToString("N");
             }
 
+            // Capture the form's original designed size BEFORE embedding so it is never squished
+            // smaller than its designer layout (which would push Bottom-anchored panels over Top controls).
+            Size designedSize = form.Size;
+            if (designedSize.Width < 300 || designedSize.Height < 200)
+                designedSize = new Size(1000, 650);
+
             form.TopLevel = false;
             form.FormBorderStyle = FormBorderStyle.None;
-            form.Dock = DockStyle.Fill;
             form.WindowState = FormWindowState.Normal;
-            form.AutoScroll = true;
+            form.Dock = DockStyle.None;
+            form.Location = Point.Empty;
 
             UiStyler.Apply(form, showShortcutBar: false);
 
             string title = string.IsNullOrWhiteSpace(form.Text) ? form.Name : form.Text;
 
-            // Wrap hosted form with a clean header bar + top-right × close button
+            // Wrap hosted form with a clean header bar + top-right ✕ close button + AutoScroll viewport
             var wrapper = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -136,6 +142,27 @@ namespace ERP.UI.Shell
                 Tag = "no-theme"
             };
             UiStyler.EnableDoubleBuffering(wrapper);
+
+            var scrollHost = new Panel
+            {
+                Dock = DockStyle.Fill,
+                AutoScroll = true,
+                BackColor = AppTheme.CanvasBg,
+                Tag = "no-theme"
+            };
+            UiStyler.EnableDoubleBuffering(scrollHost);
+
+            Action syncFormSize = () =>
+            {
+                if (form.IsDisposed || scrollHost.IsDisposed) return;
+                int availW = Math.Max(scrollHost.ClientSize.Width, designedSize.Width);
+                int availH = Math.Max(scrollHost.ClientSize.Height, designedSize.Height);
+                if (form.Width != availW || form.Height != availH)
+                {
+                    form.Size = new Size(availW, availH);
+                }
+            };
+            scrollHost.Resize += (s, e) => syncFormSize();
 
             var headerBar = new Panel
             {
@@ -182,9 +209,10 @@ namespace ERP.UI.Shell
             headerBar.Controls.Add(lblFormTitle);
             headerBar.Controls.Add(btnFormClose);
 
-            wrapper.Controls.Add(form);
+            scrollHost.Controls.Add(form);
+            wrapper.Controls.Add(scrollHost);
             wrapper.Controls.Add(headerBar);
-            form.BringToFront();
+            scrollHost.BringToFront();
 
             var entry = new TabEntry
             {
@@ -216,6 +244,7 @@ namespace ERP.UI.Shell
 
             AddTabEntry(entry);
             ActivateTab(entry);
+            syncFormSize();
             form.Show();
             FormOpened?.Invoke(form);
         }
