@@ -71,7 +71,7 @@ namespace ERP
         {
             if (e.KeyCode == Keys.Enter)
             {
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
         }
 
@@ -81,3 +81,4 @@ namespace ERP
         }
     }
 }
+

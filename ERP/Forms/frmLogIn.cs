@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 using ERP.Classes;
@@ -493,7 +493,7 @@ namespace ERP
         {
             if (e.KeyCode == Keys.Enter)
             {
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
         }
 
@@ -503,3 +503,4 @@ namespace ERP
         }
     }
 }
+

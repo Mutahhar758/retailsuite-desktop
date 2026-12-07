@@ -35,7 +35,8 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.84")]
 
-[assembly: System.Reflection.AssemblyInformationalVersion("1.0.0.82")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.0.0.84")]
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]
 
 
 

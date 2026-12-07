@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -507,7 +507,7 @@ namespace ERP
         {
             if (e.KeyCode == Keys.Enter && !dgvSale.Focused)
             {
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
             else if (e.KeyCode == Keys.F5)
             {
@@ -664,7 +664,7 @@ namespace ERP
             if (e.KeyCode == Keys.Enter)
             {
                 e.SuppressKeyPress = true;
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
         }
 
@@ -879,22 +879,10 @@ namespace ERP
             if (txtVoucherNo.Text != "")
             {
                 DataSet ds = ReportQuery.SaleBill(txtVoucherNo.Text.Substring(3));
-                if (ds.Tables[1].Rows.Count > 0)
+                if (ds.Tables.Count > 1 && ds.Tables[1].Rows.Count > 0)
                 {
-                    Reports.SaleReceipt rpt = new Reports.SaleReceipt();
-
-                    rpt.SetDataSource(ds.Tables[0]);
-                    rpt.SetParameterValue("@companyname", CompanyInfo.CompanyName);
-                    rpt.SetParameterValue("@Account", (string)ds.Tables[1].Rows[0]["Title"]);
-                    rpt.SetParameterValue("@VoucherNo", txtVoucherNo.Text);
-                    rpt.SetParameterValue("@Date", (DateTime)ds.Tables[1].Rows[0]["vdate"]);
-                    rpt.SetParameterValue("@User", UserInfo.UserName);
-                    rpt.SetParameterValue("@ServerDate", DateTime.Now);
-                    rpt.SetParameterValue("@CashPaid", (Decimal)ds.Tables[1].Rows[0]["CashReceipt"]);
-                    rpt.SetParameterValue("@CashBack", (Decimal)ds.Tables[1].Rows[0]["CashBack"]);
-                    rpt.SetParameterValue("@ThankyouLine", ConfigInfo.ThankyouLine);
-                    rpt.PrintOptions.PrinterName = ConfigInfo.ThermalPrinterName;
-                    rpt.PrintToPrinter(1, true, 0, 0);
+                    var doc = ERP.Reporting.Documents.VoucherBillDocument.FromDataSet(ds, "Stock Adjustment", txtVoucherNo.Text, isThermal80mm: true);
+                    ERP.Reporting.PdfDocumentViewer.PrintDirect(doc, ConfigInfo.ThermalPrinterName);
                 }
             }
         }
@@ -1051,26 +1039,20 @@ namespace ERP
         private void btnPreview_Click(object sender, EventArgs e)
         {
             Cursor.Current = Cursors.WaitCursor;
-            if (txtVoucherNo.Text != "")
+            try
             {
-                DataSet ds = ReportQuery.SaleBill(txtVoucherNo.Text.Substring(3));
-                if (ds.Tables[1].Rows.Count > 0)
+                if (txtVoucherNo.Text != "")
                 {
-                    frmReportView frm = new frmReportView();
-                    Reports.SaleBill2 rpt = new Reports.SaleBill2();
-
-                    rpt.SetDataSource(ds.Tables[0]);
-                    rpt.SetParameterValue("@HeaderLocation", Application.StartupPath + "\\rptHeader.jpg");
-                    rpt.SetParameterValue("@Account", (string)ds.Tables[1].Rows[0]["Title"]);
-                    rpt.SetParameterValue("@VoucherNo", txtVoucherNo.Text);
-                    rpt.SetParameterValue("@VDate", (DateTime)ds.Tables[1].Rows[0]["vdate"]);
-                    rpt.SetParameterValue("@Amount", ds.Tables[1].Rows[0]["Amount"]);
-                    rpt.SetParameterValue("@Discount", ds.Tables[1].Rows[0]["Discount"]);
-                    rpt.SetParameterValue("@NetAmount", ds.Tables[1].Rows[0]["NetAmount"]);
-                    frm.rptViewer.ReportSource = rpt;
-                    frm.ShowDialog();
+                    DataSet ds = ReportQuery.SaleBill(txtVoucherNo.Text.Substring(3));
+                    if (ds.Tables.Count > 1 && ds.Tables[1].Rows.Count > 0)
+                    {
+                        var doc = ERP.Reporting.Documents.VoucherBillDocument.FromDataSet(ds, "Stock Adjustment", txtVoucherNo.Text);
+                        Cursor.Current = Cursors.Default;
+                        ERP.Reporting.PdfDocumentViewer.ShowPreviewDialog("Stock Adjustment - " + txtVoucherNo.Text, doc, ConfigInfo.A4PrinterName, this);
+                    }
                 }
             }
+            finally { Cursor.Current = Cursors.Default; }
         }
 
         private void txtCashReceipt_TextChanged(object sender, EventArgs e)
@@ -1086,4 +1068,5 @@ namespace ERP
         }
     }
 }
+
 

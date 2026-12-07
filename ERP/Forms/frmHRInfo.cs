@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -273,8 +273,9 @@ namespace ERP.Forms
         {
             if (e.KeyCode == Keys.Enter && tabControl1.SelectedTab == tbDetail)
             {
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
         }
     }
 }
+

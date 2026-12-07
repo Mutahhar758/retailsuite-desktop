@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -207,7 +207,7 @@ namespace ERP
             if (e.KeyCode == Keys.Enter)
             {
                 e.SuppressKeyPress = true;
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
         }
 
@@ -615,7 +615,7 @@ namespace ERP
         {
             if (e.KeyCode == Keys.Enter && !dgvPayroll.Focused)
             {
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
         }
 
@@ -683,17 +683,12 @@ namespace ERP
                 // Create DataTable from API response
                 DataTable dt = BuildPayrollDataTable(payrollDetails);
 
-                // Initialize and configure report
-                Reports.rpt_Payroll rpt = new Reports.rpt_Payroll();
-                rpt.SetDataSource(dt);
-                rpt.SetParameterValue("@CompanyName", CompanyInfo.CompanyName);
-                rpt.SetParameterValue("@VoucherNo", txtVoucherNo.Text);
-                rpt.SetParameterValue("@Vdate", payrollDetails[0].Date);
-
-                // Display report
-                frmReportView frmrpt = new frmReportView();
-                frmrpt.rptViewer.ReportSource = rpt;
-                frmrpt.Show();
+                var doc = new ERP.Reporting.Documents.PayrollVoucherDocument(
+                    CompanyInfo.CompanyName,
+                    txtVoucherNo.Text,
+                    payrollDetails[0].Date,
+                    dt);
+                ERP.Reporting.PdfDocumentViewer.ShowPreviewDialog("Payroll - " + txtVoucherNo.Text, doc, ConfigInfo.A4PrinterName, this);
             }
             catch (Exception ex)
             {
@@ -738,6 +733,7 @@ namespace ERP
         }
     }
 }
+
 
 
 

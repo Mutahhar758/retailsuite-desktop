@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -11,23 +11,216 @@ using System.IO;
 using ERP.Classes;
 using ERP.Forms;
 using ERP.Services.Offline;
+using ERP.UI.Keyboard;
+using ERP.UI.Shell;
+using ERP.UI.Theme;
 namespace ERP
 {
     public partial class frmMainMenu : Form
     {
+        public static frmMainMenu ActiveShell { get; private set; }
+
+        private WorkspaceTabHost _workspace;
+        private HomeDashboardControl _homeDashboard;
+        private Panel _modernTopBar;
+        private Button _btnThemeToggle;
+        private List<NavEntry> _navEntries = new List<NavEntry>();
+
         public frmMainMenu()
         {
             InitializeComponent();
+            ActiveShell = this;
+        }
+
+        public void OpenWorkspaceForm(Form frm, bool allowMultiple = false)
+        {
+            if (frm == null) return;
+            if (_workspace != null && !_workspace.IsDisposed)
+            {
+                _workspace.OpenForm(frm, allowMultiple: allowMultiple);
+            }
+            else
+            {
+                frm.Show();
+            }
+        }
+
+        private void InitializeModernShell()
+        {
+            if (_workspace != null) return;
+
+            SuspendLayout();
+            try
+            {
+                IsMdiContainer = false;
+                menuStrip1.Visible = true;
+                menuStrip1.Dock = DockStyle.Top;
+                menuStrip1.Padding = new Padding(8, 4, 8, 4);
+                lblCompanyName.Visible = false;
+                lblUrCompanyName.Visible = false;
+                picLogo.Visible = false;
+
+                _modernTopBar = new Panel
+                {
+                    Dock = DockStyle.Top,
+                    Height = 40,
+                    BackColor = AppTheme.SubtleSurfaceBg,
+                    Padding = new Padding(10, 5, 10, 5),
+                    Tag = "no-theme"
+                };
+                _modernTopBar.Paint += (s, pe) =>
+                {
+                    using (var pen = new Pen(AppTheme.BorderColor, 1))
+                        pe.Graphics.DrawLine(pen, 0, _modernTopBar.Height - 1, _modernTopBar.Width, _modernTopBar.Height - 1);
+                };
+
+                var btnHome = new Button
+                {
+                    Text = "Home",
+                    Dock = DockStyle.Left,
+                    Width = 72,
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = AppTheme.SurfaceBg,
+                    ForeColor = AppTheme.TextPrimary,
+                    Font = AppTheme.SmallBoldFont,
+                    Cursor = Cursors.Hand,
+                    TabStop = false,
+                    Tag = "no-theme"
+                };
+                btnHome.FlatAppearance.BorderSize = 1;
+                btnHome.FlatAppearance.BorderColor = AppTheme.BorderColor;
+                btnHome.Click += (s, e) => _workspace?.ActivateHome();
+
+                var spacer = new Panel { Dock = DockStyle.Left, Width = 8, BackColor = Color.Transparent, Tag = "no-theme" };
+
+                var btnSearchPill = new Button
+                {
+                    Text = "  Quick Launch — search forms, vouchers, reports...   (Ctrl+K)",
+                    Dock = DockStyle.Left,
+                    Width = 360,
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = AppTheme.SurfaceBg,
+                    ForeColor = AppTheme.TextSecondary,
+                    Font = AppTheme.SmallFont,
+                    TextAlign = ContentAlignment.MiddleLeft,
+                    Cursor = Cursors.Hand,
+                    TabStop = false,
+                    Tag = "no-theme"
+                };
+                btnSearchPill.FlatAppearance.BorderSize = 1;
+                btnSearchPill.FlatAppearance.BorderColor = AppTheme.BorderColor;
+                btnSearchPill.Click += (s, e) => OpenCommandPalette();
+
+                _btnThemeToggle = new Button
+                {
+                    Text = AppTheme.IsDark ? "Light Mode" : "Dark Mode",
+                    Dock = DockStyle.Right,
+                    Width = 96,
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = AppTheme.SurfaceBg,
+                    ForeColor = AppTheme.TextPrimary,
+                    Font = AppTheme.SmallBoldFont,
+                    Cursor = Cursors.Hand,
+                    TabStop = false,
+                    Tag = "no-theme"
+                };
+                _btnThemeToggle.FlatAppearance.BorderSize = 1;
+                _btnThemeToggle.FlatAppearance.BorderColor = AppTheme.BorderColor;
+                _btnThemeToggle.Click += (s, e) =>
+                {
+                    AppTheme.ToggleTheme();
+                    _modernTopBar.BackColor = AppTheme.SubtleSurfaceBg;
+                    btnHome.BackColor = AppTheme.SurfaceBg;
+                    btnHome.ForeColor = AppTheme.TextPrimary;
+                    btnHome.FlatAppearance.BorderColor = AppTheme.BorderColor;
+                    btnSearchPill.BackColor = AppTheme.SurfaceBg;
+                    btnSearchPill.ForeColor = AppTheme.TextSecondary;
+                    btnSearchPill.FlatAppearance.BorderColor = AppTheme.BorderColor;
+                    _btnThemeToggle.Text = AppTheme.IsDark ? "Light Mode" : "Dark Mode";
+                    _btnThemeToggle.BackColor = AppTheme.SurfaceBg;
+                    _btnThemeToggle.ForeColor = AppTheme.TextPrimary;
+                    _btnThemeToggle.FlatAppearance.BorderColor = AppTheme.BorderColor;
+                    _modernTopBar.Invalidate();
+                    ApplyStatusStripTheme();
+                };
+
+                _modernTopBar.Controls.Add(btnSearchPill);
+                _modernTopBar.Controls.Add(spacer);
+                _modernTopBar.Controls.Add(btnHome);
+                _modernTopBar.Controls.Add(_btnThemeToggle);
+
+                _homeDashboard = new HomeDashboardControl();
+                _homeDashboard.OpenCommandPaletteRequested += OpenCommandPalette;
+
+                _workspace = new WorkspaceTabHost();
+                _workspace.SetHomeControl(_homeDashboard, "Home");
+
+                Controls.Add(_workspace);
+                Controls.Add(_modernTopBar);
+
+                // Ensure dock order from top: menuStrip1 -> _modernTopBar -> _workspace (Fill)
+                menuStrip1.SendToBack();
+                _modernTopBar.BringToFront();
+                _workspace.BringToFront();
+
+                FastEntryManager.GlobalQuickLaunchRequested = OpenCommandPalette;
+                FastEntryManager.GlobalCloseTabRequested = () => _workspace?.CloseActiveTab();
+                FastEntryManager.GlobalCycleTabRequested = fwd => _workspace?.CycleTab(fwd);
+                ApplyStatusStripTheme();
+            }
+            finally
+            {
+                ResumeLayout(true);
+            }
+        }
+
+        private void ApplyStatusStripTheme()
+        {
+            if (menuStrip1 != null && !menuStrip1.IsDisposed)
+            {
+                menuStrip1.Renderer = new ModernMenuRenderer();
+                menuStrip1.BackColor = AppTheme.IsDark ? Color.FromArgb(15, 23, 42) : Color.White;
+                menuStrip1.ForeColor = AppTheme.TextPrimary;
+                menuStrip1.Invalidate();
+            }
+
+            if (statusStrip1 == null || statusStrip1.IsDisposed) return;
+            statusStrip1.RenderMode = ToolStripRenderMode.System;
+            statusStrip1.BackColor = AppTheme.IsDark ? Color.FromArgb(15, 23, 42) : AppTheme.SubtleSurfaceBg;
+            statusStrip1.ForeColor = AppTheme.TextPrimary;
+            toolStripStatusLabel1.ForeColor = AppTheme.TextSecondary;
+            toolStripStatusLabel2.ForeColor = AppTheme.TextSecondary;
+            StlblUserId.ForeColor = AppTheme.IsDark ? Color.FromArgb(56, 189, 248) : AppTheme.Primary;
+            StConStatus.ForeColor = AppTheme.IsDark ? Color.FromArgb(52, 211, 153) : AppTheme.Success;
+        }
+
+        private void RefreshModernNavigation()
+        {
+            var groups = NavigationCatalog.BuildFromMenuStrip(menuStrip1);
+            _navEntries = NavigationCatalog.Flatten(groups);
+            _homeDashboard?.PopulateQuickActions(_navEntries);
+        }
+
+        public void OpenCommandPalette()
+        {
+            if (_navEntries == null || _navEntries.Count == 0)
+                RefreshModernNavigation();
+
+            using (var palette = new CommandPaletteDialog(_navEntries))
+            {
+                if (palette.ShowDialog(this) == DialogResult.OK && palette.SelectedEntry != null)
+                {
+                    palette.SelectedEntry.Invoke?.Invoke();
+                }
+            }
         }
 
         private void chartOfAccountToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmChartOfAcc chart = new frmChartOfAcc();
-            chart.MdiParent = this;
-            chart.Show();
+            OpenWorkspaceForm(chart);
         }
         Form frmLogin;
-        Thread th;
         void INISetting()
         {
             //if (!Directory.Exists("Settings.ini"))
@@ -180,14 +373,7 @@ namespace ERP
 
             try
             {
-                if (System.Deployment.Application.ApplicationDeployment.IsNetworkDeployed)
-                {
-                    StConStatus.Text = System.Deployment.Application.ApplicationDeployment.CurrentDeployment.CurrentVersion.ToString();
-                }
-                else
-                {
-                    StConStatus.Text = Application.ProductVersion;
-                }
+                StConStatus.Text = DeploymentInfo.CurrentVersion;
             }
             catch
             {
@@ -210,6 +396,8 @@ namespace ERP
             OfflineSyncService.ApiReachabilityChanged += OnApiReachabilityChanged;
 
             ApplyOfflineModeState();
+            InitializeModernShell();
+            RefreshModernNavigation();
             OfflineSyncService.StartMonitor(20);
 
             if (!ApiSession.IsOfflineMode)
@@ -225,6 +413,7 @@ namespace ERP
             else
             {
                 picLogo.Image = global::ERP.Properties.Resources.logoPNG;
+                _homeDashboard?.SetBranding(CompanyInfo.CompanyName, picLogo.Image);
                 CompanyCetreLoc();
                 if (_mdiClient != null) _mdiClient.Invalidate();
             }
@@ -264,6 +453,7 @@ namespace ERP
             }
 
             CompanyCetreLoc();
+            _homeDashboard?.SetBranding(CompanyInfo.CompanyName, picLogo.Image);
             if (_mdiClient != null)
             {
                 _mdiClient.Invalidate();
@@ -648,6 +838,7 @@ namespace ERP
                 _offlineBanner.Visible = isOffline;
 
             UpdateOfflineStatusIndicators();
+            RefreshModernNavigation();
         }
 
         private void UpdateOfflineStatusIndicators()
@@ -683,37 +874,32 @@ namespace ERP
         private void customerInformationToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmCustomerInfo cus = new frmCustomerInfo();
-            cus.MdiParent = this;
-            cus.Show();
+            OpenWorkspaceForm(cus);
         }
 
         private void paymentVoucherToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmPayments frm = new frmPayments();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
 
         }
 
         private void narrationToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmNarration narr = new frmNarration();
-            narr.MdiParent = this;
-            narr.Show();
+            OpenWorkspaceForm(narr);
         }
 
         private void receiptVoucherToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmReceipt frm = new frmReceipt();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void supplyOrderToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmSupplyOrder frm = new frmSupplyOrder();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
 
@@ -726,8 +912,7 @@ namespace ERP
         private void itemDetailToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmItemDetail frm = new frmItemDetail();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
 
@@ -741,8 +926,7 @@ namespace ERP
             else
             {
                 frmTouchPOS frm = new frmTouchPOS();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
         }
 
@@ -756,14 +940,12 @@ namespace ERP
             if (ApiSession.HasVariablePackFeature)
             {
                 frmWandaSale frm = new frmWandaSale();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
             else
             {
                 frmNormalSale frm = new frmNormalSale();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
         }
 
@@ -778,64 +960,55 @@ namespace ERP
         private void unitIndexToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmUnits frm = new frmUnits();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void accountStatement2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.ReportViewer viewer = new ERP.Reporting.ReportViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void accountStatementWithDue2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.ReportViewer viewer = new ERP.Reporting.ReportViewer(ERP.Reporting.ReportViewerMode.AccountStatementWithDue);
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void stockBalance2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.StockBalanceViewer viewer = new ERP.Reporting.StockBalanceViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void trialBalance2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.TrialBalanceViewer viewer = new ERP.Reporting.TrialBalanceViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void accountBalance2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.AccountBalanceViewer viewer = new ERP.Reporting.AccountBalanceViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void itemLedger2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.ItemLedgerViewer viewer = new ERP.Reporting.ItemLedgerViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void incomeSummary2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.IncomeSummaryViewer viewer = new ERP.Reporting.IncomeSummaryViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void balanceSheet2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.BalanceSheetViewer viewer = new ERP.Reporting.BalanceSheetViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void customerBill2ToolStripMenuItem_Click(object sender, EventArgs e)
@@ -843,14 +1016,12 @@ namespace ERP
             if (ApiSession.HasVariablePackFeature)
             {
                 ERP.Reporting.WandaCustomerBillViewer viewer = new ERP.Reporting.WandaCustomerBillViewer();
-                viewer.MdiParent = this;
-                viewer.Show();
+                OpenWorkspaceForm(viewer);
             }
             else
             {
                 ERP.Reporting.NormalCustomerBillViewer viewer = new ERP.Reporting.NormalCustomerBillViewer();
-                viewer.MdiParent = this;
-                viewer.Show();
+                OpenWorkspaceForm(viewer);
             }
         }
 
@@ -859,78 +1030,67 @@ namespace ERP
             if (ApiSession.HasVariablePackFeature)
             {
                 ERP.Reporting.WandaVendorBillViewer viewer = new ERP.Reporting.WandaVendorBillViewer();
-                viewer.MdiParent = this;
-                viewer.Show();
+                OpenWorkspaceForm(viewer);
             }
             else
             {
                 ERP.Reporting.NormalVendorBillViewer viewer = new ERP.Reporting.NormalVendorBillViewer();
-                viewer.MdiParent = this;
-                viewer.Show();
+                OpenWorkspaceForm(viewer);
             }
         }
 
         private void purchaseSupplyComparison2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.PurchaseSupplyComparisonViewer viewer = new ERP.Reporting.PurchaseSupplyComparisonViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void customerBalanceRecovery2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.CustomerBalanceRecoveryViewer viewer = new ERP.Reporting.CustomerBalanceRecoveryViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void profitByCustomer2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.ProfitByCustomerViewer viewer = new ERP.Reporting.ProfitByCustomerViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void profitByItem2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.ProfitByItemViewer viewer = new ERP.Reporting.ProfitByItemViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void saleSummary2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.SaleSummaryViewer viewer = new ERP.Reporting.SaleSummaryViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void purchaseSummary2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.PurchaseSummaryViewer viewer = new ERP.Reporting.PurchaseSummaryViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void envelope2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.EnvelopeViewer viewer = new ERP.Reporting.EnvelopeViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void barcode2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.BarcodeViewer viewer = new ERP.Reporting.BarcodeViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void shipmentLabelTag2ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             ERP.Reporting.ShipmentTagViewer viewer = new ERP.Reporting.ShipmentTagViewer();
-            viewer.MdiParent = this;
-            viewer.Show();
+            OpenWorkspaceForm(viewer);
         }
 
         private void OpenPurchaseForm()
@@ -938,14 +1098,12 @@ namespace ERP
             if (ApiSession.HasVariablePackFeature)
             {
                 frmWandaPurchase frm = new frmWandaPurchase();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
             else
             {
                 frmNormalPurchase frm = new frmNormalPurchase();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
         }
 
@@ -962,8 +1120,6 @@ namespace ERP
             OfflineSyncService.ApiReachabilityChanged -= OnApiReachabilityChanged;
             OfflineSyncService.StopMonitor();
 
-            if (th != null && th.IsAlive)
-                th.Abort();
             Application.Exit();
         }
 
@@ -972,8 +1128,7 @@ namespace ERP
         private void journalVoucherToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmJournalVoucher frm = new frmJournalVoucher();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void frmMain_KeyDown(object sender, KeyEventArgs e)
@@ -1004,56 +1159,45 @@ namespace ERP
                 else
                 {
                     frmChartOfAcc frm = new frmChartOfAcc();
-                    frm.MdiParent = this;
-                    frm.Show();
+                    OpenWorkspaceForm(frm);
                 }
             }
         }
 
         private void itemLedgerToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmReportParameters frm = new frmReportParameters();
-            frm.Reportname = "Stock Ledger";
-            frm.MdiParent = this;
-            frm.Show();
+            var frm = new ERP.Reporting.ItemLedgerViewer();
+            OpenWorkspaceForm(frm);
         }
 
         private void incomeSummeryToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmReportParameters frm = new frmReportParameters();
-            frm.Reportname = "Income Summery";
-            frm.MdiParent = this;
-            frm.Show();
+            var frm = new ERP.Reporting.IncomeSummaryViewer();
+            OpenWorkspaceForm(frm);
         }
 
         private void balanceSheetToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmReportParameters frm = new frmReportParameters();
-            frm.Reportname = "Balance Sheet";
-            frm.MdiParent = this;
-            frm.Show();
+            var frm = new ERP.Reporting.BalanceSheetViewer();
+            OpenWorkspaceForm(frm);
         }
 
         private void supplierInformationToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmSupplierInfo supp = new frmSupplierInfo();
-            supp.MdiParent = this;
-            supp.Show();
+            OpenWorkspaceForm(supp);
         }
 
         private void bankAccountToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmBankInfo bank = new frmBankInfo();
-            bank.MdiParent = this;
-            bank.Show();
+            OpenWorkspaceForm(bank);
         }
 
         private void monthlyInstallmentsToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmReportParameters frm = new frmReportParameters();
-            frm.Reportname = "Monthly Installments";
-            frm.MdiParent = this;
-            frm.Show();
+            var frm = new ERP.Reporting.CustomerBalanceRecoveryViewer();
+            OpenWorkspaceForm(frm);
         }
 
         private void frmMain_SizeChanged(object sender, EventArgs e)
@@ -1065,63 +1209,49 @@ namespace ERP
         private void bankReconcilationToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmBankReconcilation frm = new frmBankReconcilation();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void accountStatementToolStripMenuItem1_Click(object sender, EventArgs e)
         {
-            frmReportParameters frm = new frmReportParameters();
-            frm.Reportname = "Account Statement (Urdu)";
-            frm.Paramname = "Account Statement";
-            frm.MdiParent = this;
-            frm.Show();
+            var frm = new ERP.Reporting.UrduReportViewer(ERP.Reporting.Documents.UrduReportType.AccountStatement);
+            OpenWorkspaceForm(frm);
         }
 
         private void balanceSheetToolStripMenuItem1_Click(object sender, EventArgs e)
         {
-            frmReportParameters frm = new frmReportParameters();
-            frm.Reportname = "Balance Sheet (Urdu)";
-            frm.Paramname = "Balance Sheet";
-            frm.MdiParent = this;
-            frm.Show();
+            var frm = new ERP.Reporting.UrduReportViewer(ERP.Reporting.Documents.UrduReportType.BalanceSheet);
+            OpenWorkspaceForm(frm);
         }
 
         private void customerBillToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmReportParameters frm = new frmReportParameters();
-            frm.Reportname = "Customer Bill (Urdu)";
-            frm.Paramname = "Customer Bill";
-            frm.MdiParent = this;
-            frm.Show();
+            var frm = new ERP.Reporting.UrduReportViewer(ERP.Reporting.Documents.UrduReportType.CustomerBill);
+            OpenWorkspaceForm(frm);
         }
 
         private void itemCatagoryToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmItemCatagory frm = new frmItemCatagory();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void customerCategoryToolStripMenuItem_Click(object sender, EventArgs e)
         {
             var frm = new ERP.Forms.frmCustomerCategory();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void brandToolStripMenuItem_Click(object sender, EventArgs e)
         {
             var frm = new ERP.Forms.frmBrand();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void configurationToolStripMenuItem_Click(object sender, EventArgs e)
         {
             Forms.frmConfiguration frm = new Forms.frmConfiguration();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
 
@@ -1131,15 +1261,13 @@ namespace ERP
         private void detailAccountsToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmChartOfAccLvl5 frm = new frmChartOfAccLvl5();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void pictureBox5_Click(object sender, EventArgs e)
         {
             frmChartOfAccLvl5 frm = new frmChartOfAccLvl5();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void pictureBox1_Click(object sender, EventArgs e)
@@ -1155,29 +1283,25 @@ namespace ERP
         private void pictureBox2_Click(object sender, EventArgs e)
         {
             frmReceipt frm = new frmReceipt();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void pictureBox4_Click(object sender, EventArgs e)
         {
             frmPayments frm = new frmPayments();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void pictureBox6_Click(object sender, EventArgs e)
         {
             frmJournalVoucher frm = new frmJournalVoucher();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void pictureBox7_Click(object sender, EventArgs e)
         {
             frmBankReconcilation frm = new frmBankReconcilation();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void label2_Click(object sender, EventArgs e)
@@ -1188,8 +1312,7 @@ namespace ERP
         private void pictureBox7_Click_1(object sender, EventArgs e)
         {
             frmItemDetail frm = new frmItemDetail();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void stockAdjustmentToolStripMenuItem_Click(object sender, EventArgs e)
@@ -1197,44 +1320,38 @@ namespace ERP
             if (ApiSession.HasVariablePackFeature)
             {
                 frmWandaStockAdjustment frm = new frmWandaStockAdjustment();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
             else
             {
                 frmNormalStockAdjustment frm = new frmNormalStockAdjustment();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
         }
 
         private void manufacturingToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmManufacturing frm = new frmManufacturing();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void bomToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmBOM frm = new frmBOM();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
 
         private void changePasswordToolStripMenuItem_Click(object sender, EventArgs e)
         {
             Forms.frmChangepassword frm = new Forms.frmChangepassword();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void companyInfoToolStripMenuItem_Click(object sender, EventArgs e)
         {
             Forms.frmCompanyInfo frm = new Forms.frmCompanyInfo();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void saleReturnToolStripMenuItem_Click(object sender, EventArgs e)
@@ -1242,14 +1359,12 @@ namespace ERP
             if (ApiSession.HasVariablePackFeature)
             {
                 frmWandaSaleReturn frm = new frmWandaSaleReturn();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
             else
             {
                 frmNormalSaleReturn frm = new frmNormalSaleReturn();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
         }
 
@@ -1258,29 +1373,25 @@ namespace ERP
             if (ApiSession.HasVariablePackFeature)
             {
                 frmWandaPurchaseReturn frm = new frmWandaPurchaseReturn();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
             else
             {
                 frmNormalPurchaseReturn frm = new frmNormalPurchaseReturn();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
         }
 
         private void hRInfoToolStripMenuItem_Click(object sender, EventArgs e)
         {
             Forms.frmHRInfo frm = new Forms.frmHRInfo();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void payrollToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmPayRoll frm = new frmPayRoll();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void frmMainMenu_Shown(object sender, EventArgs e)
@@ -1305,14 +1416,12 @@ namespace ERP
             if (ApiSession.HasVariablePackFeature)
             {
                 frmWandaSaleSupply frm = new frmWandaSaleSupply();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
             else
             {
                 frmNormalSaleSupply frm = new frmNormalSaleSupply();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
         }
 
@@ -1321,22 +1430,19 @@ namespace ERP
             if (ApiSession.HasVariablePackFeature)
             {
                 frmWandaCustomerSupplyRegister frm = new frmWandaCustomerSupplyRegister();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
             else
             {
                 frmNormalCustomerSupplyRegister frm = new frmNormalCustomerSupplyRegister();
-                frm.MdiParent = this;
-                frm.Show();
+                OpenWorkspaceForm(frm);
             }
         }
 
         private void supplyOrderToolStripMenuItem_Click_1(object sender, EventArgs e)
         {
             frmSupplyOrder frm = new frmSupplyOrder();
-            frm.MdiParent = this;
-            frm.Show();
+            OpenWorkspaceForm(frm);
         }
 
         private void SetupMobileShopMenu()
@@ -1349,24 +1455,21 @@ namespace ERP
                 repairJobItem.Click += (s, e) =>
                 {
                     var frm = new ERP.Forms.frmRepairJob();
-                    frm.MdiParent = this;
-                    frm.Show();
+                    OpenWorkspaceForm(frm);
                 };
 
                 var imeiStockItem = new ToolStripMenuItem("IMEI Stock Ledger");
                 imeiStockItem.Click += (s, e) =>
                 {
                     var frm = new ERP.Forms.frmImeiStock();
-                    frm.MdiParent = this;
-                    frm.Show();
+                    OpenWorkspaceForm(frm);
                 };
 
                 var imeiHistoryItem = new ToolStripMenuItem("IMEI Search & Timeline");
                 imeiHistoryItem.Click += (s, e) =>
                 {
                     var frm = new ERP.Forms.frmImeiHistory();
-                    frm.MdiParent = this;
-                    frm.Show();
+                    OpenWorkspaceForm(frm);
                 };
 
                 repairJobItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.RepairJobs);
@@ -1401,8 +1504,7 @@ namespace ERP
                 closingItem.Click += (s, e) =>
                 {
                     var frm = new ERP.Forms.frmDailyStockClosing();
-                    frm.MdiParent = this;
-                    frm.Show();
+                    OpenWorkspaceForm(frm);
                 };
                 closingItem.Visible = UserInfo.IsOwner || UserInfo.HasPermission(AppAction.View, AppResource.Sales);
 
@@ -1472,8 +1574,7 @@ namespace ERP
                     case "BPV":
                         {
                             var frm = new frmPayments();
-                            frm.MdiParent = this;
-                            frm.Show();
+                            OpenWorkspaceForm(frm);
                             await frm.FillPaymentAsync(cleanNo);
                             frm.BringToFront();
                             frm.Activate();
@@ -1484,8 +1585,7 @@ namespace ERP
                     case "BRV":
                         {
                             var frm = new frmReceipt();
-                            frm.MdiParent = this;
-                            frm.Show();
+                            OpenWorkspaceForm(frm);
                             await frm.FillReceiptAsync(cleanNo);
                             frm.BringToFront();
                             frm.Activate();
@@ -1494,8 +1594,7 @@ namespace ERP
                     case "JV":
                         {
                             var frm = new frmJournalVoucher();
-                            frm.MdiParent = this;
-                            frm.Show();
+                            OpenWorkspaceForm(frm);
                             await frm.FillJournalAsync(cleanNo);
                             frm.BringToFront();
                             frm.Activate();
@@ -1507,8 +1606,7 @@ namespace ERP
                             if (ApiSession.HasVariablePackFeature)
                             {
                                 var frm = new frmWandaSale();
-                                frm.MdiParent = this;
-                                frm.Show();
+                                OpenWorkspaceForm(frm);
                                 await frm.FillSaleAsync(cleanNo);
                                 frm.BringToFront();
                                 frm.Activate();
@@ -1516,8 +1614,7 @@ namespace ERP
                             else
                             {
                                 var frm = new frmNormalSale();
-                                frm.MdiParent = this;
-                                frm.Show();
+                                OpenWorkspaceForm(frm);
                                 await frm.FillSaleAsync(cleanNo);
                                 frm.BringToFront();
                                 frm.Activate();
@@ -1530,8 +1627,7 @@ namespace ERP
                             if (ApiSession.HasVariablePackFeature)
                             {
                                 var frm = new frmWandaPurchase();
-                                frm.MdiParent = this;
-                                frm.Show();
+                                OpenWorkspaceForm(frm);
                                 await frm.FillPurchaseAsync(cleanNo);
                                 frm.BringToFront();
                                 frm.Activate();
@@ -1539,8 +1635,7 @@ namespace ERP
                             else
                             {
                                 var frm = new frmNormalPurchase();
-                                frm.MdiParent = this;
-                                frm.Show();
+                                OpenWorkspaceForm(frm);
                                 await frm.FillPurchaseAsync(cleanNo);
                                 frm.BringToFront();
                                 frm.Activate();
@@ -1552,8 +1647,7 @@ namespace ERP
                             if (ApiSession.HasVariablePackFeature)
                             {
                                 var frm = new frmWandaSaleReturn();
-                                frm.MdiParent = this;
-                                frm.Show();
+                                OpenWorkspaceForm(frm);
                                 await frm.FillSaleAsync(cleanNo);
                                 frm.BringToFront();
                                 frm.Activate();
@@ -1561,8 +1655,7 @@ namespace ERP
                             else
                             {
                                 var frm = new frmNormalSaleReturn();
-                                frm.MdiParent = this;
-                                frm.Show();
+                                OpenWorkspaceForm(frm);
                                 await frm.FillSaleAsync(cleanNo);
                                 frm.BringToFront();
                                 frm.Activate();
@@ -1574,8 +1667,7 @@ namespace ERP
                             if (ApiSession.HasVariablePackFeature)
                             {
                                 var frm = new frmWandaPurchaseReturn();
-                                frm.MdiParent = this;
-                                frm.Show();
+                                OpenWorkspaceForm(frm);
                                 await frm.FillPurchaseAsync(cleanNo);
                                 frm.BringToFront();
                                 frm.Activate();
@@ -1583,8 +1675,7 @@ namespace ERP
                             else
                             {
                                 var frm = new frmNormalPurchaseReturn();
-                                frm.MdiParent = this;
-                                frm.Show();
+                                OpenWorkspaceForm(frm);
                                 await frm.FillPurchaseAsync(cleanNo);
                                 frm.BringToFront();
                                 frm.Activate();
@@ -1596,8 +1687,7 @@ namespace ERP
                             if (ApiSession.HasVariablePackFeature)
                             {
                                 var frm = new frmWandaStockAdjustment();
-                                frm.MdiParent = this;
-                                frm.Show();
+                                OpenWorkspaceForm(frm);
                                 await frm.FillSaleAsync(cleanNo);
                                 frm.BringToFront();
                                 frm.Activate();
@@ -1605,8 +1695,7 @@ namespace ERP
                             else
                             {
                                 var frm = new frmNormalStockAdjustment();
-                                frm.MdiParent = this;
-                                frm.Show();
+                                OpenWorkspaceForm(frm);
                                 await frm.FillSaleAsync(cleanNo);
                                 frm.BringToFront();
                                 frm.Activate();
@@ -1619,8 +1708,7 @@ namespace ERP
                             if (ApiSession.HasVariablePackFeature)
                             {
                                 var frm = new frmWandaSaleSupply();
-                                frm.MdiParent = this;
-                                frm.Show();
+                                OpenWorkspaceForm(frm);
                                 await frm.FillSaleAsync(cleanNo);
                                 frm.BringToFront();
                                 frm.Activate();
@@ -1628,8 +1716,7 @@ namespace ERP
                             else
                             {
                                 var frm = new frmNormalSaleSupply();
-                                frm.MdiParent = this;
-                                frm.Show();
+                                OpenWorkspaceForm(frm);
                                 await frm.FillSaleAsync(cleanNo);
                                 frm.BringToFront();
                                 frm.Activate();
@@ -1639,8 +1726,7 @@ namespace ERP
                     case "MF":
                         {
                             var frm = new frmManufacturing();
-                            frm.MdiParent = this;
-                            frm.Show();
+                            OpenWorkspaceForm(frm);
                             await frm.LoadVoucherDetailAsync(cleanNo);
                             frm.BringToFront();
                             frm.Activate();
@@ -1668,4 +1754,5 @@ namespace ERP
 
 
 }
+
 

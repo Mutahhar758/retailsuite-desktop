@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -944,7 +944,7 @@ namespace ERP
             if (e.KeyCode == Keys.Enter && !dgvSale.Focused)
             {
                 e.SuppressKeyPress = true;
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
             else if (e.KeyCode == Keys.F5)
             {
@@ -2057,7 +2057,7 @@ namespace ERP
                         // previously-saved quantities when an existing voucher is loaded
                         // and cmbItem.SelectedValue is set, which re-triggers this event.
                         // Note: a user-entered zero is still a valid qty, so we only check
-                        // for null/whitespace â€” NOT for non-zero.
+                        // for null/whitespace — NOT for non-zero.
                         bool hasExistingQty = row.Cells[clnQty.Index].Value != null &&
                                               !string.IsNullOrWhiteSpace(row.Cells[clnQty.Index].Value.ToString());
 
@@ -2262,3 +2262,4 @@ namespace ERP
         }
     }
 }
+

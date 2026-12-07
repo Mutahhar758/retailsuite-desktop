@@ -1,6 +1,6 @@
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Windows.Forms;
+using ERP.UI.Theme;
 
 namespace ERP.Classes
 {
@@ -11,6 +11,21 @@ namespace ERP.Classes
             RoundedEdges = false;
         }
 
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            if (e.ToolStrip is ToolStripDropDown)
+            {
+                using (var brush = new SolidBrush(AppTheme.SurfaceBg))
+                    e.Graphics.FillRectangle(brush, e.AffectedBounds);
+            }
+            else
+            {
+                Color bg = AppTheme.IsDark ? Color.FromArgb(15, 23, 42) : Color.White;
+                using (var brush = new SolidBrush(bg))
+                    e.Graphics.FillRectangle(brush, e.AffectedBounds);
+            }
+        }
+
         protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
         {
             if (e.Item.IsOnDropDown)
@@ -18,30 +33,25 @@ namespace ERP.Classes
                 if (e.Item.Selected || e.Item.Pressed)
                 {
                     Rectangle rect = new Rectangle(2, 0, e.Item.Width - 4, e.Item.Height);
-                    using (SolidBrush brush = new SolidBrush(Color.FromArgb(239, 246, 255))) // Tailwind Blue-50
-                    {
+                    Color hoverBg = AppTheme.IsDark ? Color.FromArgb(30, 41, 59) : Color.FromArgb(239, 246, 255);
+                    Color accent = AppTheme.IsDark ? Color.FromArgb(56, 189, 248) : Color.FromArgb(37, 99, 235);
+                    using (var brush = new SolidBrush(hoverBg))
                         e.Graphics.FillRectangle(brush, rect);
-                    }
-                    using (SolidBrush barBrush = new SolidBrush(Color.FromArgb(37, 99, 235))) // Tailwind Blue-600 indicator
-                    {
+                    using (var barBrush = new SolidBrush(accent))
                         e.Graphics.FillRectangle(barBrush, new Rectangle(2, 2, 3, e.Item.Height - 4));
-                    }
                 }
             }
             else
             {
-                // Top-level menu bar item
                 if (e.Item.Selected || e.Item.Pressed)
                 {
                     Rectangle rect = new Rectangle(0, 0, e.Item.Width, e.Item.Height);
-                    using (SolidBrush brush = new SolidBrush(Color.FromArgb(30, 41, 59))) // Slate-800
-                    {
+                    Color hoverBg = AppTheme.IsDark ? Color.FromArgb(30, 41, 59) : Color.FromArgb(241, 245, 249);
+                    Color accent = AppTheme.IsDark ? Color.FromArgb(56, 189, 248) : Color.FromArgb(37, 99, 235);
+                    using (var brush = new SolidBrush(hoverBg))
                         e.Graphics.FillRectangle(brush, rect);
-                    }
-                    using (SolidBrush barBrush = new SolidBrush(Color.FromArgb(56, 189, 248))) // Sky-400 accent
-                    {
+                    using (var barBrush = new SolidBrush(accent))
                         e.Graphics.FillRectangle(barBrush, new Rectangle(0, e.Item.Height - 3, e.Item.Width, 3));
-                    }
                 }
             }
         }
@@ -49,25 +59,29 @@ namespace ERP.Classes
         protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
         {
             int y = e.Item.Height / 2;
-            using (Pen pen = new Pen(Color.FromArgb(226, 232, 240))) // Slate-200
-            {
+            using (var pen = new Pen(AppTheme.BorderColor))
                 e.Graphics.DrawLine(pen, 28, y, e.Item.Width - 4, y);
-            }
         }
 
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
             if (e.Item.IsOnDropDown)
             {
-                e.TextColor = (e.Item.Selected || e.Item.Pressed)
-                    ? Color.FromArgb(29, 78, 216)  // Tailwind Blue-700
-                    : Color.FromArgb(15, 23, 42);  // Slate-900
+                if (!e.Item.Enabled)
+                    e.TextColor = AppTheme.TextMuted;
+                else if (e.Item.Selected || e.Item.Pressed)
+                    e.TextColor = AppTheme.IsDark ? Color.FromArgb(56, 189, 248) : Color.FromArgb(29, 78, 216);
+                else
+                    e.TextColor = AppTheme.TextPrimary;
             }
             else
             {
-                e.TextColor = (e.Item.Selected || e.Item.Pressed)
-                    ? Color.FromArgb(56, 189, 248) // Sky-400
-                    : Color.FromArgb(248, 250, 252); // Slate-50
+                if (!e.Item.Enabled)
+                    e.TextColor = AppTheme.TextMuted;
+                else if (e.Item.Selected || e.Item.Pressed)
+                    e.TextColor = AppTheme.IsDark ? Color.FromArgb(56, 189, 248) : Color.FromArgb(29, 78, 216);
+                else
+                    e.TextColor = AppTheme.TextPrimary;
             }
             base.OnRenderItemText(e);
         }
@@ -75,54 +89,41 @@ namespace ERP.Classes
         protected override void OnRenderImageMargin(ToolStripRenderEventArgs e)
         {
             Rectangle rect = new Rectangle(0, 0, 28, e.ToolStrip.Height);
-            using (SolidBrush brush = new SolidBrush(Color.FromArgb(248, 250, 252))) // Slate-50 gutter
-            {
+            using (var brush = new SolidBrush(AppTheme.SubtleSurfaceBg))
                 e.Graphics.FillRectangle(brush, rect);
-            }
-            using (Pen pen = new Pen(Color.FromArgb(226, 232, 240)))
-            {
+            using (var pen = new Pen(AppTheme.BorderColor))
                 e.Graphics.DrawLine(pen, 28, 0, 28, e.ToolStrip.Height);
-            }
         }
 
         protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
         {
             if (e.ToolStrip is ToolStripDropDown)
             {
-                using (Pen pen = new Pen(Color.FromArgb(203, 213, 225))) // Slate-300
-                {
+                using (var pen = new Pen(AppTheme.BorderColor))
                     e.Graphics.DrawRectangle(pen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
-                }
             }
             else
             {
-                // Bottom border on main menu strip
-                using (Pen pen = new Pen(Color.FromArgb(30, 41, 59))) // Slate-800
-                {
+                using (var pen = new Pen(AppTheme.BorderColor))
                     e.Graphics.DrawLine(pen, 0, e.ToolStrip.Height - 1, e.ToolStrip.Width, e.ToolStrip.Height - 1);
-                }
             }
         }
     }
 
     public class ModernMenuColorTable : ProfessionalColorTable
     {
-        public override Color MenuStripGradientBegin => Color.FromArgb(15, 23, 42); // Slate-900
-        public override Color MenuStripGradientEnd => Color.FromArgb(15, 23, 42);
-        public override Color ToolStripDropDownBackground => Color.White;
-        public override Color ImageMarginGradientBegin => Color.FromArgb(248, 250, 252);
-        public override Color ImageMarginGradientMiddle => Color.FromArgb(248, 250, 252);
-        public override Color ImageMarginGradientEnd => Color.FromArgb(248, 250, 252);
-        public override Color MenuBorder => Color.FromArgb(203, 213, 225);
+        public override Color MenuStripGradientBegin => AppTheme.IsDark ? Color.FromArgb(15, 23, 42) : Color.White;
+        public override Color MenuStripGradientEnd => AppTheme.IsDark ? Color.FromArgb(15, 23, 42) : Color.White;
+        public override Color ToolStripDropDownBackground => AppTheme.SurfaceBg;
+        public override Color ImageMarginGradientBegin => AppTheme.SubtleSurfaceBg;
+        public override Color ImageMarginGradientMiddle => AppTheme.SubtleSurfaceBg;
+        public override Color ImageMarginGradientEnd => AppTheme.SubtleSurfaceBg;
+        public override Color MenuBorder => AppTheme.BorderColor;
         public override Color MenuItemBorder => Color.Transparent;
-        public override Color MenuItemSelected => Color.FromArgb(239, 246, 255);
-        public override Color MenuItemSelectedGradientBegin => Color.FromArgb(239, 246, 255);
-        public override Color MenuItemSelectedGradientEnd => Color.FromArgb(239, 246, 255);
-        public override Color MenuItemPressedGradientBegin => Color.FromArgb(30, 41, 59);
-        public override Color MenuItemPressedGradientEnd => Color.FromArgb(30, 41, 59);
-        public override Color StatusStripGradientBegin => Color.FromArgb(15, 23, 42);
-        public override Color StatusStripGradientEnd => Color.FromArgb(15, 23, 42);
-        public override Color SeparatorDark => Color.FromArgb(226, 232, 240);
-        public override Color SeparatorLight => Color.Transparent;
+        public override Color MenuItemSelected => AppTheme.IsDark ? Color.FromArgb(30, 41, 59) : Color.FromArgb(239, 246, 255);
+        public override Color MenuItemSelectedGradientBegin => MenuItemSelected;
+        public override Color MenuItemSelectedGradientEnd => MenuItemSelected;
+        public override Color MenuItemPressedGradientBegin => AppTheme.IsDark ? Color.FromArgb(30, 41, 59) : Color.FromArgb(241, 245, 249);
+        public override Color MenuItemPressedGradientEnd => MenuItemPressedGradientBegin;
     }
 }

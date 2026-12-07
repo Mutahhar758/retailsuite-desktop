@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
@@ -1328,7 +1328,7 @@ namespace ERP
             else if (!txtBarcode.Focused && e.KeyCode == Keys.Enter && !dgvSale.Focused)
             {
                 e.SuppressKeyPress = true;
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
             else if (e.KeyCode == Keys.F1)
             {
@@ -3227,3 +3227,4 @@ namespace ERP
         }
     }
 }
+

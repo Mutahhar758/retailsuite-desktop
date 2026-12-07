@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -875,7 +875,7 @@ namespace ERP
             if (e.KeyCode == Keys.Enter && !dgvSale.Focused)
             {
                 e.SuppressKeyPress = true;
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
             else if (e.KeyCode == Keys.F5)
             {
@@ -1530,7 +1530,7 @@ namespace ERP
             if (resetRow)
             {
                 resetRow = false;
-                dgvSale.CurrentCell = dgvSale.Rows[currentRow].Cells[dgvSale.CurrentCell.ColumnIndex];
+                dgvSale.CurrentCell = dgvSale.Rows[currentRow].Cells[dgvSale.CurrentCell?.ColumnIndex ?? 0];
             }
         }
 
@@ -2150,3 +2150,4 @@ namespace ERP
         }
     }
 }
+

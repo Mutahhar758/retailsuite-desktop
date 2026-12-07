@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -881,7 +881,7 @@ namespace ERP
             else if (e.KeyCode == Keys.Enter && !dgvExpenses.Focused && !cmbCashBanks.Focused && !dtpDate.Focused)
             {
                 e.SuppressKeyPress = true;
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
         }
 
@@ -903,3 +903,4 @@ namespace ERP
         }
     }
 }
+

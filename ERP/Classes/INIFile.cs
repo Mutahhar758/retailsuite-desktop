@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Deployment.Application;
+using ERP.Classes;
 
 namespace ERP
 {
@@ -139,25 +139,7 @@ namespace ERP
 
         public static string GetAppDataDirectory()
         {
-            string dataDirectory = AppDomain.CurrentDomain.BaseDirectory;
-
-            try
-            {
-                if (ApplicationDeployment.IsNetworkDeployed)
-                {
-                    dataDirectory = ApplicationDeployment.CurrentDeployment.DataDirectory;
-                }
-            }
-            catch
-            {
-            }
-
-            if (!Directory.Exists(dataDirectory))
-            {
-                Directory.CreateDirectory(dataDirectory);
-            }
-
-            return dataDirectory;
+            return DeploymentInfo.GetDataDirectory();
         }
 
         public static string GetAppDataFilePath(string fileName, bool copyFromBaseIfMissing = false)

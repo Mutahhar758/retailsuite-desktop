@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -524,7 +524,7 @@ namespace ERP
             if (e.KeyCode == Keys.Enter && !dgvSale.Focused)
             {
                 e.SuppressKeyPress = true;
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
             else if (e.KeyCode == Keys.F1)
             {
@@ -687,7 +687,7 @@ namespace ERP
             if (e.KeyCode == Keys.Enter)
             {
                 e.SuppressKeyPress = true;
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
         }
 
@@ -1044,39 +1044,27 @@ namespace ERP
         private void Print(bool IsDirect)
         {
             Cursor.Current = Cursors.WaitCursor;
-            if (txtVoucherNo.Text != "")
+            try
             {
-                DataSet ds = ReportQuery.SaleRetBill(txtVoucherNo.Text.Substring(3));
-                if (ds.Tables[1].Rows.Count > 0)
+                if (txtVoucherNo.Text != "")
                 {
-                    Reports.rpt_SaleInvoice rpt = new Reports.rpt_SaleInvoice();
-
-                    rpt.SetDataSource(ds.Tables[0]);
-                    rpt.SetParameterValue("@CompanyName", CompanyInfo.CompanyName);
-                    rpt.SetParameterValue("@Address", CompanyInfo.Address);
-                    rpt.SetParameterValue("@ContactHeader", CompanyInfo.ContactHead);
-                    rpt.SetParameterValue("@Account", (string)ds.Tables[1].Rows[0]["Title"]);
-                    rpt.SetParameterValue("@VoucherNo", txtVoucherNo.Text);
-                    rpt.SetParameterValue("@VDate", (DateTime)ds.Tables[1].Rows[0]["vdate"]);
-                    rpt.SetParameterValue("@Amount", ds.Tables[1].Rows[0]["Amount"]);
-                    rpt.SetParameterValue("@Discount", ds.Tables[1].Rows[0]["Discount"]);
-                    rpt.SetParameterValue("@NetAmount", ds.Tables[1].Rows[0]["NetAmount"]);
-                    rpt.SetParameterValue("@Remarks", (string)ds.Tables[1].Rows[0]["descr"]);
-                    rpt.SetParameterValue("@Balance", (decimal)ds.Tables[1].Rows[0]["Balance"]);
-                    Cursor.Current = Cursors.Default;
-                    if (IsDirect)
+                    DataSet ds = ReportQuery.SaleRetBill(txtVoucherNo.Text.Substring(3));
+                    if (ds.Tables.Count > 1 && ds.Tables[1].Rows.Count > 0)
                     {
-                        rpt.PrintOptions.PrinterName = ConfigInfo.ThermalPrinterName;
-                        rpt.PrintToPrinter(1, true, 0, 0);
-                    }
-                    else
-                    {
-                        frmReportView frm = new frmReportView();
-                        frm.rptViewer.ReportSource = rpt;
-                        frm.ShowDialog();
+                        var doc = ERP.Reporting.Documents.VoucherBillDocument.FromDataSet(ds, "Sale Return Invoice", txtVoucherNo.Text, isThermal80mm: IsDirect);
+                        Cursor.Current = Cursors.Default;
+                        if (IsDirect)
+                        {
+                            ERP.Reporting.PdfDocumentViewer.PrintDirect(doc, ConfigInfo.ThermalPrinterName);
+                        }
+                        else
+                        {
+                            ERP.Reporting.PdfDocumentViewer.ShowPreviewDialog("Sale Return - " + txtVoucherNo.Text, doc, ConfigInfo.A4PrinterName, this);
+                        }
                     }
                 }
             }
+            finally { Cursor.Current = Cursors.Default; }
         }
 
         private void txtCashReceipt_TextChanged(object sender, EventArgs e)
@@ -1091,4 +1079,5 @@ namespace ERP
         }
     }
 }
+
 

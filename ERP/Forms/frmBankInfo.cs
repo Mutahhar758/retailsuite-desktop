@@ -425,8 +425,7 @@ namespace ERP
         {
             try
             {
-                var frm = new frmReportParameters();
-                frm.Reportname = "Account Statement";
+                var frm = new ERP.Reporting.ReportViewer(ERP.Reporting.ReportViewerMode.AccountStatement);
                 if (this.MdiParent != null) frm.MdiParent = this.MdiParent;
                 frm.Show();
             }

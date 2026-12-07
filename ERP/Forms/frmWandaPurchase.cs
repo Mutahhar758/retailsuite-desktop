@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
@@ -439,7 +439,7 @@ namespace ERP
         private void frmPurchase_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter && !dgvSale.Focused)
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
         }
 
         private void dgvPurchase_EditingControlShowing(object sender, DataGridViewEditingControlShowingEventArgs e)
@@ -629,7 +629,7 @@ namespace ERP
             if (e.KeyCode == Keys.Enter)
             {
                 e.SuppressKeyPress = true;
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
         }
 
@@ -1120,27 +1120,21 @@ namespace ERP
         private void btnPreview_Click(object sender, EventArgs e)
         {
             Cursor.Current = Cursors.WaitCursor;
-            if (txtVoucherNo.Text != "")
+            try
             {
-                DataSet ds = ReportQuery.PurchaseBill(txtVoucherNo.Text.Substring(3));
-                if (ds.Tables[1].Rows.Count > 0)
+                if (txtVoucherNo.Text != "")
                 {
-                    frmReportView frm = new frmReportView();
-                    Reports.rpt_PurchaseBill rpt = new Reports.rpt_PurchaseBill();
-
-                    rpt.SetDataSource(ds.Tables[0]);
-                    rpt.SetParameterValue("@HeaderLocation", Application.StartupPath + "\\rptHeader.jpg");
-                    rpt.SetParameterValue("@Account", (string)ds.Tables[1].Rows[0]["Title"]);
-                    rpt.SetParameterValue("@VoucherNo", txtVoucherNo.Text);
-                    rpt.SetParameterValue("@VDate", (DateTime)ds.Tables[1].Rows[0]["vdate"]);
-                    rpt.SetParameterValue("@Amount", ds.Tables[1].Rows[0]["Amount"]);
-                    rpt.SetParameterValue("@Discount", ds.Tables[1].Rows[0]["Discount"]);
-                    rpt.SetParameterValue("@NetAmount", ds.Tables[1].Rows[0]["NetAmount"]);
-                    Cursor.Current = Cursors.Default;
-                    frm.rptViewer.ReportSource = rpt;
-                    frm.ShowDialog();
+                    DataSet ds = ReportQuery.PurchaseBill(txtVoucherNo.Text.Substring(3));
+                    if (ds.Tables.Count > 1 && ds.Tables[1].Rows.Count > 0)
+                    {
+                        var doc = ERP.Reporting.Documents.VoucherBillDocument.FromDataSet(ds, "Purchase Bill", txtVoucherNo.Text);
+                        Cursor.Current = Cursors.Default;
+                        ERP.Reporting.PdfDocumentViewer.ShowPreviewDialog("Purchase Bill - " + txtVoucherNo.Text, doc, ConfigInfo.A4PrinterName, this);
+                    }
                 }
             }
+            finally { Cursor.Current = Cursors.Default; }
         }
     }
 }
+

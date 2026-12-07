@@ -74,8 +74,9 @@ namespace ERP.Forms
         {
             if (e.KeyCode == Keys.Enter)
             {
-                SendKeys.Send("{tab}");
+                this.SelectNextControl(this.ActiveControl, true, true, true, true);
             }
         }
     }
 }
+
