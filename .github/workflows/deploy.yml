@@ -24,15 +24,10 @@ jobs:
     - name: Checkout Code
       uses: actions/checkout@v4
 
-    - name: Verify .NET 10 SDK & Restore Packages
+    - name: Verify .NET 10 SDK
       shell: powershell
       run: |
         dotnet --info
-        Write-Host "Restoring NuGet packages for .NET 10 (win-x64)..."
-        dotnet restore ERP/ERP.csproj -r win-x64
-        if ($LASTEXITCODE -ne 0) {
-            throw "dotnet restore failed with exit code $LASTEXITCODE"
-        }
 
     - name: Locate MSBuild
       id: find-msbuild
@@ -138,8 +133,8 @@ jobs:
         $rev = $env:APP_REVISION
         $ver = $env:APP_VERSION
         
-        Write-Host "Building and Publishing .NET 10 ClickOnce (Self-Contained win-x64) with Version $ver..."
-        & $msbuild ERP/ERP.csproj /target:Publish /p:Configuration=Release /p:PublishProfile=ClickOnceProfile /p:PublishDir="publish/" /p:ApplicationRevision=$rev /p:ApplicationVersion=$ver /v:m
+        Write-Host "Restoring, Building, and Publishing .NET 10 ClickOnce (Self-Contained win-x64) with Version $ver..."
+        & $msbuild ERP/ERP.csproj /restore /p:RestoreForce=true /target:Publish /p:Configuration=Release /p:PublishProfile=ClickOnceProfile /p:PublishDir="publish/" /p:ApplicationRevision=$rev /p:ApplicationVersion=$ver /v:m
         
         if ($LASTEXITCODE -ne 0) {
             throw "MSBuild publish failed with exit code $LASTEXITCODE"
