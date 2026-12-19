@@ -603,10 +603,11 @@ namespace ERP.Reporting.Documents
 
         private void ComposeQrPaymentSection(IContainer container)
         {
+            decimal qrAmount = _summary.WithoutBalance ? _summary.CurrentBillTotal : _summary.NetBalance;
             byte[] qrBytes = null;
             try
             {
-                qrBytes = ERP.Classes.QrCodeHelper.GeneratePng(_summary.QrPayment.BuildEmvCoPayload(_summary.NetBalance), 4);
+                qrBytes = ERP.Classes.QrCodeHelper.GeneratePng(_summary.QrPayment.BuildEmvCoPayload(qrAmount), 4);
             }
             catch
             {
@@ -658,7 +659,7 @@ namespace ERP.Reporting.Documents
                         infoCol.Item().PaddingTop(1).Text(t =>
                         {
                             t.Span("Amount Pre-filled: ").FontSize(7.5f).FontColor(QuestPDF.Helpers.Colors.Grey.Darken1);
-                            t.Span("PKR " + _summary.NetBalance.ToString("#,##0")).FontSize(8f).Bold().FontColor(QuestPDF.Helpers.Colors.Green.Darken3);
+                            t.Span("PKR " + qrAmount.ToString("#,##0")).FontSize(8f).Bold().FontColor(QuestPDF.Helpers.Colors.Green.Darken3);
                         });
 
                         infoCol.Item().PaddingTop(3).Text("Works with Meezan, HBL, Alfalah, Easypaisa, JazzCash & all Raast banks")
@@ -819,7 +820,7 @@ namespace ERP.Reporting.Documents
                         .FontSize(18).Bold().FontColor(Colors.Black);
 
                     // 2. Report Subtitle
-                    col.Item().AlignCenter().PaddingTop(2).Text("CUSTOMER BILL")
+                    col.Item().AlignCenter().PaddingTop(2).Text(_summary.WithoutBalance ? "CUSTOMER CURRENT BILL" : "CUSTOMER BILL")
                         .FontSize(11).Bold().FontColor(Colors.Black);
 
                     // 3. Customer Info, Date Range, Previous Balance
@@ -839,11 +840,14 @@ namespace ERP.Reporting.Documents
                             });
                         });
 
-                        metaRow.AutoItem().AlignRight().Text(t =>
+                        if (!_summary.WithoutBalance)
                         {
-                            t.Span("Previous Balance: ").Bold();
-                            t.Span(string.Format("Rs. {0:N2}", previousBal)).SemiBold();
-                        });
+                            metaRow.AutoItem().AlignRight().Text(t =>
+                            {
+                                t.Span("Previous Balance: ").Bold();
+                                t.Span(string.Format("Rs. {0:N2}", previousBal)).SemiBold();
+                            });
+                        }
                     });
 
                     col.Item().PaddingTop(8);
@@ -864,8 +868,11 @@ namespace ERP.Reporting.Documents
                                 columns.ConstantColumn(36);   // Carriage
                             columns.ConstantColumn(36);   // Add/Less
                             columns.ConstantColumn(50);   // Amount
-                            columns.ConstantColumn(44);   // Receipt Date
-                            columns.ConstantColumn(48);   // Receipt Amount
+                            if (!_summary.WithoutBalance)
+                            {
+                                columns.ConstantColumn(44);   // Receipt Date
+                                columns.ConstantColumn(48);   // Receipt Amount
+                            }
                         });
 
                         table.Header(header =>
@@ -884,8 +891,11 @@ namespace ERP.Reporting.Documents
                                 header.Cell().Element(WandaHeaderCell).AlignCenter().Text("Carriage").Bold().FontSize(7.5f);
                             header.Cell().Element(WandaHeaderCell).AlignCenter().Text("Add/Less").Bold().FontSize(7.5f);
                             header.Cell().Element(WandaHeaderCell).AlignCenter().Text("Amount").Bold().FontSize(7.5f);
-                            header.Cell().Element(WandaHeaderCell).AlignCenter().Text("Receipt Date").Bold().FontSize(7f);
-                            header.Cell().Element(WandaHeaderCell).AlignCenter().Text("Receipt Amount").Bold().FontSize(7f);
+                            if (!_summary.WithoutBalance)
+                            {
+                                header.Cell().Element(WandaHeaderCell).AlignCenter().Text("Receipt Date").Bold().FontSize(7f);
+                                header.Cell().Element(WandaHeaderCell).AlignCenter().Text("Receipt Amount").Bold().FontSize(7f);
+                            }
                         });
 
                         IContainer WandaBodyCell(IContainer c) =>
@@ -893,7 +903,8 @@ namespace ERP.Reporting.Documents
 
                         if (_lines.Count == 0)
                         {
-                            table.Cell().ColumnSpan((uint)(_summary.EnableCarriage ? 12 : 11)).Element(WandaBodyCell).AlignCenter().PaddingVertical(12)
+                            int colCount = (_summary.EnableCarriage ? 10 : 9) + (_summary.WithoutBalance ? 0 : 2);
+                            table.Cell().ColumnSpan((uint)colCount).Element(WandaBodyCell).AlignCenter().PaddingVertical(12)
                                 .Text("No transactions in period").Italic().FontSize(8.5f);
                         }
                         else
@@ -915,8 +926,11 @@ namespace ERP.Reporting.Documents
                                     table.Cell().Element(WandaBodyCell).AlignRight().Text(line.Carriage != 0 ? line.Carriage.ToString("#,##0") : "0").FontSize(8f);
                                 table.Cell().Element(WandaBodyCell).AlignRight().Text(line.AddLess != 0 ? line.AddLess.ToString("#,##0") : "0").FontSize(8f);
                                 table.Cell().Element(WandaBodyCell).AlignRight().Text(line.Amount.ToString("#,##0;(#,##0);0")).Bold().FontSize(8f);
-                                table.Cell().Element(WandaBodyCell).AlignCenter().Text(line.ReceiptDate.HasValue ? line.ReceiptDate.Value.ToString("dd/MM/yy") : string.Empty).FontSize(7.5f);
-                                table.Cell().Element(WandaBodyCell).AlignRight().Text(line.ReceiptAmount.HasValue && line.ReceiptAmount.Value != 0 ? line.ReceiptAmount.Value.ToString("#,##0") : string.Empty).FontSize(8f);
+                                if (!_summary.WithoutBalance)
+                                {
+                                    table.Cell().Element(WandaBodyCell).AlignCenter().Text(line.ReceiptDate.HasValue ? line.ReceiptDate.Value.ToString("dd/MM/yy") : string.Empty).FontSize(7.5f);
+                                    table.Cell().Element(WandaBodyCell).AlignRight().Text(line.ReceiptAmount.HasValue && line.ReceiptAmount.Value != 0 ? line.ReceiptAmount.Value.ToString("#,##0") : string.Empty).FontSize(8f);
+                                }
                             }
                         }
                     });
@@ -949,12 +963,15 @@ namespace ERP.Reporting.Documents
                         // Column 2: Bill Breakdown
                         summaryRow.RelativeItem(1.0f).BorderLeft(1f).BorderColor(Colors.Black).PaddingHorizontal(10).Column(c2 =>
                         {
-                            c2.Item().Row(r =>
+                            if (!_summary.WithoutBalance)
                             {
-                                r.RelativeItem().Text("Previous Balance:").FontSize(8.5f);
-                                r.AutoItem().Text(previousBal.ToString("#,##0.00")).Bold().FontSize(8.5f);
-                            });
-                            c2.Item().PaddingTop(2).Row(r =>
+                                c2.Item().Row(r =>
+                                {
+                                    r.RelativeItem().Text("Previous Balance:").FontSize(8.5f);
+                                    r.AutoItem().Text(previousBal.ToString("#,##0.00")).Bold().FontSize(8.5f);
+                                });
+                            }
+                            c2.Item().PaddingTop(_summary.WithoutBalance ? 0 : 2).Row(r =>
                             {
                                 r.RelativeItem().Text("Total Sales:").FontSize(8.5f);
                                 r.AutoItem().Text(_summary.TotalSales.ToString("#,##0.00")).Bold().FontSize(8.5f);
@@ -984,46 +1001,62 @@ namespace ERP.Reporting.Documents
                                     r.AutoItem().Text(_summary.TotalPurchaseReturns.ToString("#,##0.00")).Bold().FontSize(8f);
                                 });
                             }
-                            if (_summary.TotalPurchases > 0 || _summary.TotalSaleReturns > 0 || _summary.TotalPurchaseReturns > 0)
+
+                            if (_summary.WithoutBalance)
                             {
-                                c2.Item().PaddingTop(2).Row(r =>
+                                c2.Item().PaddingVertical(4).LineHorizontal(1.5f).LineColor(Colors.Black);
+                                c2.Item().Row(r =>
                                 {
-                                    r.RelativeItem().Text("Net Bill:").FontSize(8.5f);
-                                    r.AutoItem().Text(totalBill.ToString("#,##0.00")).Bold().FontSize(8.5f);
+                                    r.RelativeItem().Text("Current Bill:").Bold().FontSize(9.5f);
+                                    r.AutoItem().Text(string.Format("Rs. {0:#,##0}", totalBill)).Bold().FontSize(10.5f);
                                 });
                             }
-
-                            c2.Item().PaddingVertical(4).LineHorizontal(1f).LineColor(Colors.Black);
-
-                            c2.Item().Row(r =>
+                            else
                             {
-                                r.RelativeItem().Text("Grand Total:").Bold().FontSize(9f);
-                                r.AutoItem().Text(grandTotal.ToString("#,##0.00")).Bold().FontSize(9f);
-                            });
+                                if (_summary.TotalPurchases > 0 || _summary.TotalSaleReturns > 0 || _summary.TotalPurchaseReturns > 0)
+                                {
+                                    c2.Item().PaddingTop(2).Row(r =>
+                                    {
+                                        r.RelativeItem().Text("Net Bill:").FontSize(8.5f);
+                                        r.AutoItem().Text(totalBill.ToString("#,##0.00")).Bold().FontSize(8.5f);
+                                    });
+                                }
+
+                                c2.Item().PaddingVertical(4).LineHorizontal(1f).LineColor(Colors.Black);
+
+                                c2.Item().Row(r =>
+                                {
+                                    r.RelativeItem().Text("Grand Total:").Bold().FontSize(9f);
+                                    r.AutoItem().Text(grandTotal.ToString("#,##0.00")).Bold().FontSize(9f);
+                                });
+                            }
                         });
 
                         // Column 3: Receipts & Net Balance
-                        summaryRow.RelativeItem(1.0f).BorderLeft(1f).BorderColor(Colors.Black).PaddingLeft(10).Column(c3 =>
+                        if (!_summary.WithoutBalance)
                         {
-                            c3.Item().Row(r =>
+                            summaryRow.RelativeItem(1.0f).BorderLeft(1f).BorderColor(Colors.Black).PaddingLeft(10).Column(c3 =>
                             {
-                                r.RelativeItem().Text("Receipts:").FontSize(8.5f);
-                                r.AutoItem().Text(receipts.ToString("#,##0.00")).Bold().FontSize(8.5f);
-                            });
-                            c3.Item().PaddingTop(3).Row(r =>
-                            {
-                                r.RelativeItem().Text("Payments:").FontSize(8.5f);
-                                r.AutoItem().Text(payments.ToString("#,##0.00")).Bold().FontSize(8.5f);
-                            });
+                                c3.Item().Row(r =>
+                                {
+                                    r.RelativeItem().Text("Receipts:").FontSize(8.5f);
+                                    r.AutoItem().Text(receipts.ToString("#,##0.00")).Bold().FontSize(8.5f);
+                                });
+                                c3.Item().PaddingTop(3).Row(r =>
+                                {
+                                    r.RelativeItem().Text("Payments:").FontSize(8.5f);
+                                    r.AutoItem().Text(payments.ToString("#,##0.00")).Bold().FontSize(8.5f);
+                                });
 
-                            c3.Item().PaddingVertical(5).LineHorizontal(1.5f).LineColor(Colors.Black);
+                                c3.Item().PaddingVertical(5).LineHorizontal(1.5f).LineColor(Colors.Black);
 
-                            c3.Item().Row(r =>
-                            {
-                                r.RelativeItem().Text("Net Balance:").Bold().FontSize(9.5f);
-                                r.AutoItem().Text(netBalance.ToString("#,##0")).Bold().FontSize(10.5f);
+                                c3.Item().Row(r =>
+                                {
+                                    r.RelativeItem().Text("Net Balance:").Bold().FontSize(9.5f);
+                                    r.AutoItem().Text(netBalance.ToString("#,##0")).Bold().FontSize(10.5f);
+                                });
                             });
-                        });
+                        }
                     });
 
                     // 6. Optional Raast QR Section (if enabled)
@@ -1062,7 +1095,7 @@ namespace ERP.Reporting.Documents
                 {
                     // Header
                     col.Item().AlignCenter().Text(_summary.CompanyName ?? "COMPANY").FontSize(12f).Bold();
-                    col.Item().AlignCenter().PaddingTop(1).Text("WANDA / FEED BILL").FontSize(9f).Bold();
+                    col.Item().AlignCenter().PaddingTop(1).Text(_summary.WithoutBalance ? "WANDA / FEED CURRENT BILL" : "WANDA / FEED BILL").FontSize(9f).Bold();
 
                     col.Item().PaddingVertical(2).LineHorizontal(1f).LineColor(Colors.Black);
 
@@ -1129,11 +1162,14 @@ namespace ERP.Reporting.Documents
                         r.RelativeItem().Text("Total Sale Bags:").FontSize(8.5f).SemiBold();
                         r.AutoItem().Text(totalSaleBags.ToString("#,##0")).FontSize(8.5f).Bold();
                     });
-                    col.Item().Row(r =>
+                    if (!_summary.WithoutBalance)
                     {
-                        r.RelativeItem().Text("Previous Balance:").FontSize(8.5f).SemiBold();
-                        r.AutoItem().Text(string.Format("{0:N0}", previousBal)).FontSize(8.5f).SemiBold();
-                    });
+                        col.Item().Row(r =>
+                        {
+                            r.RelativeItem().Text("Previous Balance:").FontSize(8.5f).SemiBold();
+                            r.AutoItem().Text(string.Format("{0:N0}", previousBal)).FontSize(8.5f).SemiBold();
+                        });
+                    }
                     col.Item().Row(r =>
                     {
                         r.RelativeItem().Text("Total Sales:").FontSize(8.5f).SemiBold();
@@ -1163,33 +1199,37 @@ namespace ERP.Reporting.Documents
                             r.AutoItem().Text(string.Format("{0:N0}", _summary.TotalPurchaseReturns)).FontSize(8f);
                         });
                     }
-                    if (_summary.TotalPurchases > 0 || _summary.TotalSaleReturns > 0 || _summary.TotalPurchaseReturns > 0)
+                    if (!_summary.WithoutBalance)
                     {
+                        if (_summary.TotalPurchases > 0 || _summary.TotalSaleReturns > 0 || _summary.TotalPurchaseReturns > 0)
+                        {
+                            col.Item().Row(r =>
+                            {
+                                r.RelativeItem().Text("Net Bill:").FontSize(8.5f).SemiBold();
+                                r.AutoItem().Text(string.Format("{0:N0}", totalBill)).FontSize(8.5f).SemiBold();
+                            });
+                        }
                         col.Item().Row(r =>
                         {
-                            r.RelativeItem().Text("Net Bill:").FontSize(8.5f).SemiBold();
-                            r.AutoItem().Text(string.Format("{0:N0}", totalBill)).FontSize(8.5f).SemiBold();
+                            r.RelativeItem().Text("Receipts:").FontSize(8.5f).SemiBold();
+                            r.AutoItem().Text(string.Format("{0:N0}", receipts)).FontSize(8.5f).SemiBold();
                         });
                     }
-                    col.Item().Row(r =>
-                    {
-                        r.RelativeItem().Text("Receipts:").FontSize(8.5f).SemiBold();
-                        r.AutoItem().Text(string.Format("{0:N0}", receipts)).FontSize(8.5f).SemiBold();
-                    });
 
                     col.Item().PaddingVertical(2).LineHorizontal(1f).LineColor(Colors.Black);
 
                     col.Item().Row(r =>
                     {
-                        r.RelativeItem().Text("NET DUE:").FontSize(10f).Bold();
-                        r.AutoItem().Text(string.Format("Rs. {0:N0}", netBalance)).FontSize(11f).Bold();
+                        r.RelativeItem().Text(_summary.WithoutBalance ? "CURRENT BILL:" : "NET DUE:").FontSize(10f).Bold();
+                        r.AutoItem().Text(string.Format("Rs. {0:N0}", _summary.WithoutBalance ? totalBill : netBalance)).FontSize(11f).Bold();
                     });
 
                     // QR if enabled
                     if (_summary.ShowQrPayment && _summary.QrPayment != null)
                     {
+                        decimal qrAmount = _summary.WithoutBalance ? totalBill : _summary.NetBalance;
                         byte[] qrBytes = null;
-                        try { qrBytes = ERP.Classes.QrCodeHelper.GeneratePng(_summary.QrPayment.BuildEmvCoPayload(_summary.NetBalance), 3); } catch { }
+                        try { qrBytes = ERP.Classes.QrCodeHelper.GeneratePng(_summary.QrPayment.BuildEmvCoPayload(qrAmount), 3); } catch { }
                         if (qrBytes != null && qrBytes.Length > 0)
                         {
                             col.Item().PaddingTop(3).AlignCenter().Image(qrBytes).FitWidth();

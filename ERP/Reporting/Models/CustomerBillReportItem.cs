@@ -81,9 +81,10 @@ namespace ERP.Reporting.Models
         public string FormattedNetBalance => NetBalance.ToString("#,##0");
 
         public QrPaymentInfo QrPayment { get; set; }
-        public bool ShowQrPayment => QrPayment != null && QrPayment.IsEnabled && NetBalance > 0;
+        public bool ShowQrPayment => QrPayment != null && QrPayment.IsEnabled && (WithoutBalance ? CurrentBillTotal : NetBalance) > 0;
         public bool EnableCarriage { get; set; }
         public bool IsWandaLayout { get; set; }
+        public bool WithoutBalance { get; set; }
     }
 
     /// <summary>

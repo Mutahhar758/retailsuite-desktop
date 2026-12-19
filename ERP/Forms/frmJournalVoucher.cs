@@ -85,8 +85,10 @@ namespace ERP
                     ClearRowValues(r);
                 }
 
-                int targetRow = dgvJournal.CurrentCell != null ? dgvJournal.CurrentCell.RowIndex : 0;
-                if (targetRow < 0 || targetRow >= dgvJournal.Rows.Count) targetRow = 0;
+                int targetRow = (dgvJournal.CurrentCell != null && dgvJournal.Rows[dgvJournal.CurrentCell.RowIndex].Visible)
+                    ? dgvJournal.CurrentCell.RowIndex
+                    : FindNextVisibleRow(0);
+                if (targetRow < 0) return;
 
                 dgvJournal.Focus();
                 dgvJournal.CurrentCell = dgvJournal[clnDrAccount.Index, targetRow];
@@ -97,8 +99,10 @@ namespace ERP
                     {
                         if (dgvJournal.Rows.Count > 0 && clnDrAccount != null)
                         {
-                            int r = dgvJournal.CurrentCell != null ? dgvJournal.CurrentCell.RowIndex : 0;
-                            if (r < 0 || r >= dgvJournal.Rows.Count) r = 0;
+                            int r = (dgvJournal.CurrentCell != null && dgvJournal.Rows[dgvJournal.CurrentCell.RowIndex].Visible)
+                                ? dgvJournal.CurrentCell.RowIndex
+                                : FindNextVisibleRow(0);
+                            if (r < 0) return;
                             dgvJournal.CurrentCell = dgvJournal[clnDrAccount.Index, r];
                             dgvJournal.BeginEdit(true);
                             if (dgvJournal.EditingControl is ComboBox cb)
@@ -169,6 +173,16 @@ namespace ERP
             catch { }
         }
 
+        private int FindNextVisibleRow(int startIndex)
+        {
+            for (int i = Math.Max(0, startIndex); i < dgvJournal.Rows.Count; i++)
+            {
+                if (dgvJournal.Rows[i].Visible)
+                    return i;
+            }
+            return -1;
+        }
+
         private void dgvJournal_Enter(object sender, EventArgs e)
         {
             if (IsHandleCreated && dgvJournal.Rows.Count > 0 && clnDrAccount != null)
@@ -179,8 +193,10 @@ namespace ERP
                     {
                         if (dgvJournal.Rows.Count > 0 && clnDrAccount != null)
                         {
-                            int row = dgvJournal.CurrentCell != null ? dgvJournal.CurrentCell.RowIndex : 0;
-                            if (row < 0 || row >= dgvJournal.Rows.Count) row = 0;
+                            int row = (dgvJournal.CurrentCell != null && dgvJournal.Rows[dgvJournal.CurrentCell.RowIndex].Visible)
+                                ? dgvJournal.CurrentCell.RowIndex
+                                : FindNextVisibleRow(0);
+                            if (row < 0) return;
 
                             if (dgvJournal.CurrentCell == null || dgvJournal.CurrentCell.ColumnIndex == clnSeq.Index)
                             {
@@ -297,7 +313,7 @@ namespace ERP
         {
             string accountFilter = cmbFilterAccounts.SelectedValue != null
                 ? cmbFilterAccounts.SelectedValue.ToString() : "";
-            var lines = await _apiService.GetDetailAsync(vno, accountFilter);
+            var lines = await _apiService.GetDetailAsync(vno);
 
             txtVoucherNo.Text = "JV-" + vno;
             VoucherNum = vno;
@@ -318,7 +334,7 @@ namespace ERP
                 for (int i = 0; i < lines.Count; i++)
                 {
                     var l = lines[i];
-                    dgvJournal.Rows.Add(
+                    int ind = dgvJournal.Rows.Add(
                         l.Seq.ToString(),
                         l.DrAccountId,
                         l.Amount.ToString("N0"),
@@ -327,6 +343,15 @@ namespace ERP
                         l.CreatedBy + " | " + l.CreatedOn.ToString("dd-MMM-yyyy hh:mm:ss tt"),
                         !string.IsNullOrWhiteSpace(l.LastModifiedBy)
                             ? l.LastModifiedBy + " | " + l.LastModifiedOn.Value.ToString("dd-MMM-yyyy hh:mm:ss tt") : null);
+
+                    if (!string.IsNullOrWhiteSpace(accountFilter) &&
+                        !string.Equals(l.DrAccountId, accountFilter, StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(l.CrAccountId, accountFilter, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (dgvJournal.CurrentCell != null && dgvJournal.CurrentCell.RowIndex == ind)
+                            dgvJournal.CurrentCell = null;
+                        dgvJournal.Rows[ind].Visible = false;
+                    }
                 }
 
                 dgvJournal.Rows.Add();
@@ -434,7 +459,7 @@ namespace ERP
             try
             {
                 Tot = (from DataGridViewRow row in dgvJournal.Rows
-                       where row.Cells[clnAmount.Index].Value != null && !string.IsNullOrWhiteSpace(row.Cells[clnAmount.Index].Value.ToString())
+                       where row.Visible && row.Cells[clnAmount.Index].Value != null && !string.IsNullOrWhiteSpace(row.Cells[clnAmount.Index].Value.ToString())
                        select decimal.Parse(row.Cells[clnAmount.Index].Value.ToString())).Sum();
             }
             catch { }
@@ -701,15 +726,11 @@ namespace ERP
                 dgvJournal.EndEdit();
                 CalcTotAmount();
 
-                int nextRowIdx;
-                if (rowIndex == dgvJournal.Rows.Count - 1)
+                int nextRowIdx = FindNextVisibleRow(rowIndex + 1);
+                if (nextRowIdx < 0)
                 {
                     nextRowIdx = dgvJournal.Rows.Add();
                     ClearRowValues(nextRowIdx);
-                }
-                else
-                {
-                    nextRowIdx = rowIndex + 1;
                 }
                 dgvJournal.CurrentCell = dgvJournal[clnDrAccount.Index, nextRowIdx];
                 dgvJournal.BeginEdit(true);
@@ -723,8 +744,12 @@ namespace ERP
             // Fallback
             dgvJournal.EndEdit();
             CalcTotAmount();
-            int targetIdx = rowIndex < dgvJournal.Rows.Count - 1 ? rowIndex + 1 : dgvJournal.Rows.Add();
-            if (targetIdx == dgvJournal.Rows.Count - 1) ClearRowValues(targetIdx);
+            int targetIdx = FindNextVisibleRow(rowIndex + 1);
+            if (targetIdx < 0)
+            {
+                targetIdx = dgvJournal.Rows.Add();
+                ClearRowValues(targetIdx);
+            }
             dgvJournal.CurrentCell = dgvJournal[clnDrAccount.Index, targetIdx];
             dgvJournal.BeginEdit(true);
             if (dgvJournal.EditingControl is ComboBox cbFallback)
@@ -943,6 +968,12 @@ namespace ERP
         {
             if (txtVoucherNo.Text != "")
             {
+                foreach (DataGridViewRow row in dgvJournal.Rows)
+                {
+                    if (!row.Visible)
+                        row.Visible = true;
+                }
+                CalcTotAmount();
                 txtVoucherNo.Text = "";
                 VoucherNum = null;
                 txtCreatedBy.Text = "";

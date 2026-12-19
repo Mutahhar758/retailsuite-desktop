@@ -34,6 +34,7 @@ namespace ERP.Reporting
         private Label lblTitle;
         private Button btnModeSingle;
         private Button btnModeBulk;
+        private CheckBox chkCurrentBillOnly;
 
         // UI Controls - Single Mode Panel
         private Panel pnlSingleControls;
@@ -170,6 +171,25 @@ namespace ERP.Reporting
             btnModeBulk.FlatAppearance.BorderSize = 0;
             btnModeBulk.Click += (s, e) => SwitchMode(true);
             pnlHeader.Controls.Add(btnModeBulk);
+
+            chkCurrentBillOnly = new CheckBox
+            {
+                Text = "Current Bill Only (Without Balance)",
+                Location = new Point(675, 17),
+                AutoSize = true,
+                ForeColor = Color.White,
+                BackColor = Color.Transparent,
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            chkCurrentBillOnly.CheckedChanged += async (s, e) =>
+            {
+                if (!_isBulkMode && _currentResult != null)
+                {
+                    await LoadAndRenderSingleBillAsync();
+                }
+            };
+            pnlHeader.Controls.Add(chkCurrentBillOnly);
 
             this.Controls.Add(pnlHeader);
 
@@ -905,6 +925,7 @@ namespace ERP.Reporting
 
                 DataSet ds = await Task.Run(() => ReportQuery.WandaCustomerBill(customerCode, fromDate, toDate, dateBasis));
                 CustomerBillDataResult result = CustomerBillDataService.ConvertWandaDataSet(ds, customerCode, customerTitle, fromDate, toDate, dateBasis);
+                result.Summary.WithoutBalance = chkCurrentBillOnly != null && chkCurrentBillOnly.Checked;
 
                 _currentResult = result;
                 var layout = ConfigInfo.IsThermalDefault ? CustomerBillPrintLayout.Thermal80mm : CustomerBillPrintLayout.A4Sheet;
@@ -922,8 +943,11 @@ namespace ERP.Reporting
                 webView.CoreWebView2.Navigate(_currentPdfPath);
                 webView.Visible = true;
                 string layoutLabel = layout == CustomerBillPrintLayout.Thermal80mm ? "80mm Thermal Receipt" : "A4 Invoice";
-                lblStatus.Text = string.Format("Customer Bill ({0}): {1} ({2:dd-MMM-yyyy} - {3:dd-MMM-yyyy}) • Net Due: {4:#,##0.00}",
-                    layoutLabel, result.Summary.CustomerName, result.Summary.FromDate, result.Summary.ToDate, result.Summary.NetBalance);
+                lblStatus.Text = result.Summary.WithoutBalance
+                    ? string.Format("Customer Current Bill ({0}): {1} ({2:dd-MMM-yyyy} - {3:dd-MMM-yyyy}) • Current Bill: {4:#,##0.00}",
+                        layoutLabel, result.Summary.CustomerName, result.Summary.FromDate, result.Summary.ToDate, result.Summary.CurrentBillTotal)
+                    : string.Format("Customer Bill ({0}): {1} ({2:dd-MMM-yyyy} - {3:dd-MMM-yyyy}) • Net Due: {4:#,##0.00}",
+                        layoutLabel, result.Summary.CustomerName, result.Summary.FromDate, result.Summary.ToDate, result.Summary.NetBalance);
                 lblStatus.ForeColor = Color.FromArgb(30, 41, 59);
             }
             catch (Exception ex)
@@ -1091,6 +1115,7 @@ namespace ERP.Reporting
                 await EnsureWebViewInitializedAsync();
 
                 var batch = new List<CustomerBillDataResult>();
+                bool withoutBalance = chkCurrentBillOnly != null && chkCurrentBillOnly.Checked;
 
                 for (int i = 0; i < checkedItems.Count; i++)
                 {
@@ -1106,8 +1131,9 @@ namespace ERP.Reporting
                         {
                             DataSet ds = ReportQuery.WandaCustomerBill(customer.Account, fromDate, toDate, dateBasis);
                             var res = CustomerBillDataService.ConvertWandaDataSet(ds, customer.Account, customer.Title, fromDate, toDate, dateBasis);
+                            res.Summary.WithoutBalance = withoutBalance;
 
-                            if (res.Lines.Count > 0 || Math.Abs(res.Summary.NetBalance) > 0.01m)
+                            if (res.Lines.Count > 0 || (!withoutBalance && Math.Abs(res.Summary.NetBalance) > 0.01m))
                             {
                                 batch.Add(res);
                             }
@@ -1243,6 +1269,7 @@ namespace ERP.Reporting
                 await EnsureWebViewInitializedAsync();
 
                 var batch = new List<CustomerBillDataResult>();
+                bool withoutBalance = chkCurrentBillOnly != null && chkCurrentBillOnly.Checked;
 
                 await Task.Run(() =>
                 {
@@ -1252,6 +1279,7 @@ namespace ERP.Reporting
                         {
                             DataSet ds = ReportQuery.WandaCustomerBill(cust.Account, fromDate, toDate, dateBasis);
                             var res = CustomerBillDataService.ConvertWandaDataSet(ds, cust.Account, cust.Title, fromDate, toDate, dateBasis);
+                            res.Summary.WithoutBalance = withoutBalance;
                             batch.Add(res);
                         }
                         catch

@@ -114,6 +114,16 @@ namespace ERP
             catch { }
         }
 
+        private int FindNextVisibleRow(int startIndex)
+        {
+            for (int i = Math.Max(0, startIndex); i < dgvExpenses.Rows.Count; i++)
+            {
+                if (dgvExpenses.Rows[i].Visible)
+                    return i;
+            }
+            return -1;
+        }
+
         private void dgvExpenses_Enter(object sender, EventArgs e)
         {
             if (IsHandleCreated && dgvExpenses.Rows.Count > 0 && clnAccount != null)
@@ -124,7 +134,9 @@ namespace ERP
                     {
                         if (dgvExpenses.Rows.Count > 0 && clnAccount != null)
                         {
-                            int row = dgvExpenses.CurrentCell != null ? dgvExpenses.CurrentCell.RowIndex : 0;
+                            int row = (dgvExpenses.CurrentCell != null && dgvExpenses.Rows[dgvExpenses.CurrentCell.RowIndex].Visible)
+                                ? dgvExpenses.CurrentCell.RowIndex
+                                : FindNextVisibleRow(0);
                             if (row >= 0 && row < dgvExpenses.Rows.Count)
                             {
                                 dgvExpenses.CurrentCell = dgvExpenses[clnAccount.Index, row];
@@ -145,10 +157,14 @@ namespace ERP
                 dgvExpenses.Focus();
                 if (dgvExpenses.Rows.Count > 0 && clnAccount != null)
                 {
-                    int targetRow = dgvExpenses.CurrentCell != null ? dgvExpenses.CurrentCell.RowIndex : 0;
-                    if (targetRow < 0 || targetRow >= dgvExpenses.Rows.Count) targetRow = 0;
-                    dgvExpenses.CurrentCell = dgvExpenses[clnAccount.Index, targetRow];
-                    dgvExpenses.BeginEdit(true);
+                    int targetRow = (dgvExpenses.CurrentCell != null && dgvExpenses.Rows[dgvExpenses.CurrentCell.RowIndex].Visible)
+                        ? dgvExpenses.CurrentCell.RowIndex
+                        : FindNextVisibleRow(0);
+                    if (targetRow >= 0)
+                    {
+                        dgvExpenses.CurrentCell = dgvExpenses[clnAccount.Index, targetRow];
+                        dgvExpenses.BeginEdit(true);
+                    }
                 }
             }
         }
@@ -248,9 +264,9 @@ namespace ERP
 
         internal async System.Threading.Tasks.Task FillReceiptAsync(string vno)
         {
-            string cashBankFilter = cmbFilterAccounts.SelectedValue != null
+            string accountFilter = cmbFilterAccounts.SelectedValue != null
                 ? cmbFilterAccounts.SelectedValue.ToString() : "";
-            var lines = await _apiService.GetDetailAsync(vno, cashBankFilter);
+            var lines = await _apiService.GetDetailAsync(vno);
             txtVoucherNo.Text = "RV-" + vno;
             VoucherNum = vno;
             await _attachmentsControl.LoadForVoucherAsync(vno);
@@ -279,7 +295,7 @@ namespace ERP
                 for (int i = 0; i < lines.Count; i++)
                 {
                     var l = lines[i];
-                    dgvExpenses.Rows.Add(
+                    int ind = dgvExpenses.Rows.Add(
                         l.Seq.ToString(),
                         l.AccountId,
                         l.Amount.ToString("N0"),
@@ -289,6 +305,15 @@ namespace ERP
                         l.CreatedBy + " | " + l.CreatedOn.ToString("dd-MMM-yyyy hh:mm:ss tt"),
                         !string.IsNullOrWhiteSpace(l.LastModifiedBy)
                             ? l.LastModifiedBy + " | " + l.LastModifiedOn.Value.ToString("dd-MMM-yyyy hh:mm:ss tt") : null);
+
+                    if (!string.IsNullOrWhiteSpace(accountFilter) &&
+                        !string.Equals(l.AccountId, accountFilter, StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(l.CashBankAccountId, accountFilter, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (dgvExpenses.CurrentCell != null && dgvExpenses.CurrentCell.RowIndex == ind)
+                            dgvExpenses.CurrentCell = null;
+                        dgvExpenses.Rows[ind].Visible = false;
+                    }
                 }
                 dgvExpenses.Rows.Add();
                 CalcTotAmount();
@@ -410,7 +435,7 @@ namespace ERP
             try
             {
                 Tot = (from DataGridViewRow row in dgvExpenses.Rows
-                       where row.Cells[clnAmount.Index].Value != null && !string.IsNullOrWhiteSpace(row.Cells[clnAmount.Index].Value.ToString())
+                       where row.Visible && row.Cells[clnAmount.Index].Value != null && !string.IsNullOrWhiteSpace(row.Cells[clnAmount.Index].Value.ToString())
                        select decimal.Parse(row.Cells[clnAmount.Index].Value.ToString())).Sum();
             }
             catch { }
@@ -599,15 +624,11 @@ namespace ERP
                 dgvExpenses.EndEdit();
                 CalcTotAmount();
 
-                int nextRowIdx;
-                if (rowIndex == dgvExpenses.Rows.Count - 1)
+                int nextRowIdx = FindNextVisibleRow(rowIndex + 1);
+                if (nextRowIdx < 0)
                 {
                     nextRowIdx = dgvExpenses.Rows.Add();
                     ClearRowValues(nextRowIdx);
-                }
-                else
-                {
-                    nextRowIdx = rowIndex + 1;
                 }
                 dgvExpenses.CurrentCell = dgvExpenses[clnAccount.Index, nextRowIdx];
                 dgvExpenses.BeginEdit(true);
@@ -617,8 +638,12 @@ namespace ERP
             // Fallback
             dgvExpenses.EndEdit();
             CalcTotAmount();
-            int targetIdx = rowIndex < dgvExpenses.Rows.Count - 1 ? rowIndex + 1 : dgvExpenses.Rows.Add();
-            if (targetIdx == dgvExpenses.Rows.Count - 1) ClearRowValues(targetIdx);
+            int targetIdx = FindNextVisibleRow(rowIndex + 1);
+            if (targetIdx < 0)
+            {
+                targetIdx = dgvExpenses.Rows.Add();
+                ClearRowValues(targetIdx);
+            }
             dgvExpenses.CurrentCell = dgvExpenses[clnAccount.Index, targetIdx];
             dgvExpenses.BeginEdit(true);
             return true;

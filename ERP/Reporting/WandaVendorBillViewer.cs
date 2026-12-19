@@ -33,6 +33,7 @@ namespace ERP.Reporting
         private Label lblTitle;
         private Button btnModeSingle;
         private Button btnModeBulk;
+        private CheckBox chkCurrentBillOnly;
 
         // UI Controls - Single Mode Panel
         private Panel pnlSingleControls;
@@ -171,6 +172,25 @@ namespace ERP.Reporting
             btnModeBulk.Click += (s, e) => SwitchMode(true);
             pnlHeader.Controls.Add(btnModeBulk);
 
+            chkCurrentBillOnly = new CheckBox
+            {
+                Text = "Current Bill Only (Without Balance)",
+                Location = new Point(675, 17),
+                AutoSize = true,
+                ForeColor = Color.White,
+                BackColor = Color.Transparent,
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            chkCurrentBillOnly.CheckedChanged += async (s, e) =>
+            {
+                if (!_isBulkMode && _currentResult != null)
+                {
+                    await LoadAndRenderSingleBillAsync();
+                }
+            };
+            pnlHeader.Controls.Add(chkCurrentBillOnly);
+
             this.Controls.Add(pnlHeader);
 
             // ==========================================
@@ -190,7 +210,7 @@ namespace ERP.Reporting
 
             lblVendor = new Label
             {
-                Text = "SELECT CUSTOMER",
+                Text = "SELECT VENDOR",
                 AutoSize = true,
                 Location = new Point(16, 10),
                 Font = new Font("Segoe UI", 7.5F, FontStyle.Bold),
@@ -872,6 +892,7 @@ namespace ERP.Reporting
 
                 DataSet ds = await Task.Run(() => ReportQuery.WandaVendorBill(vendorCode, fromDate, toDate, dateBasis));
                 VendorBillDataResult result = VendorBillDataService.ConvertWandaDataSet(ds, vendorCode, vendorTitle, fromDate, toDate, dateBasis);
+                result.Summary.WithoutBalance = chkCurrentBillOnly != null && chkCurrentBillOnly.Checked;
 
                 _currentResult = result;
                 var layout = (cmbLayout != null && cmbLayout.SelectedIndex == 1) ? VendorBillPrintLayout.Thermal80mm : VendorBillPrintLayout.A4Sheet;
@@ -889,8 +910,11 @@ namespace ERP.Reporting
                 webView.CoreWebView2.Navigate(_currentPdfPath);
                 webView.Visible = true;
                 string layoutLabel = layout == VendorBillPrintLayout.Thermal80mm ? "80mm Thermal Receipt" : "A4 Invoice";
-                lblStatus.Text = string.Format("Vendor Bill ({0}): {1} ({2:dd-MMM-yyyy} - {3:dd-MMM-yyyy}) • Net Due: {4:#,##0.00}",
-                    layoutLabel, result.Summary.VendorName, result.Summary.FromDate, result.Summary.ToDate, result.Summary.NetBalance);
+                lblStatus.Text = result.Summary.WithoutBalance
+                    ? string.Format("Vendor Current Bill ({0}): {1} ({2:dd-MMM-yyyy} - {3:dd-MMM-yyyy}) • Current Bill: {4:#,##0.00}",
+                        layoutLabel, result.Summary.VendorName, result.Summary.FromDate, result.Summary.ToDate, result.Summary.CurrentBillTotal)
+                    : string.Format("Vendor Bill ({0}): {1} ({2:dd-MMM-yyyy} - {3:dd-MMM-yyyy}) • Net Due: {4:#,##0.00}",
+                        layoutLabel, result.Summary.VendorName, result.Summary.FromDate, result.Summary.ToDate, result.Summary.NetBalance);
                 lblStatus.ForeColor = Color.FromArgb(30, 41, 59);
             }
             catch (Exception ex)
@@ -1058,6 +1082,7 @@ namespace ERP.Reporting
                 await EnsureWebViewInitializedAsync();
 
                 var batch = new List<VendorBillDataResult>();
+                bool withoutBalance = chkCurrentBillOnly != null && chkCurrentBillOnly.Checked;
 
                 for (int i = 0; i < checkedItems.Count; i++)
                 {
@@ -1073,8 +1098,9 @@ namespace ERP.Reporting
                         {
                             DataSet ds = ReportQuery.WandaVendorBill(vendor.Account, fromDate, toDate, dateBasis);
                             var res = VendorBillDataService.ConvertWandaDataSet(ds, vendor.Account, vendor.Title, fromDate, toDate, dateBasis);
+                            res.Summary.WithoutBalance = withoutBalance;
 
-                            if (res.Lines.Count > 0 || Math.Abs(res.Summary.NetBalance) > 0.01m)
+                            if (res.Lines.Count > 0 || (!withoutBalance && Math.Abs(res.Summary.NetBalance) > 0.01m))
                             {
                                 batch.Add(res);
                             }
@@ -1210,6 +1236,7 @@ namespace ERP.Reporting
                 await EnsureWebViewInitializedAsync();
 
                 var batch = new List<VendorBillDataResult>();
+                bool withoutBalance = chkCurrentBillOnly != null && chkCurrentBillOnly.Checked;
 
                 await Task.Run(() =>
                 {
@@ -1219,6 +1246,7 @@ namespace ERP.Reporting
                         {
                             DataSet ds = ReportQuery.WandaVendorBill(cust.Account, fromDate, toDate, dateBasis);
                             var res = VendorBillDataService.ConvertWandaDataSet(ds, cust.Account, cust.Title, fromDate, toDate, dateBasis);
+                            res.Summary.WithoutBalance = withoutBalance;
                             batch.Add(res);
                         }
                         catch

@@ -82,6 +82,7 @@ namespace ERP.Reporting.Models
 
         public bool EnableCarriage { get; set; }
         public bool IsWandaLayout { get; set; }
+        public bool WithoutBalance { get; set; }
     }
 
     /// <summary>
