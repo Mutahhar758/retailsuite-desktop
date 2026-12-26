@@ -105,7 +105,7 @@ namespace ERP.UI.Shell
                         Title = label,
                         Group = rootGroup,
                         Path = fullPath,
-                        Keywords = (rootGroup + " " + fullPath + " " + (mi.Name ?? "")).ToLowerInvariant(),
+                        Keywords = (rootGroup + " " + fullPath + " " + (mi.Name ?? "") + " " + (mi.Tag as string ?? "")).ToLowerInvariant(),
                         MenuItem = mi,
                         Invoke = () => mi.PerformClick()
                     });

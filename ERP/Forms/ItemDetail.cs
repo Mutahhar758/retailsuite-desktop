@@ -185,6 +185,53 @@ namespace ERP
             cmbDefUnit.ValueMember = "Code";
         }
 
+        public async System.Threading.Tasks.Task RefreshLookupsAsync()
+        {
+            if (IsDisposed) return;
+            bool prevPopulating = _isPopulating;
+            _isPopulating = true;
+            try
+            {
+                var prevCat = cmbItemCatagory.SelectedValue;
+                var prevPri = cmbPriUnit.SelectedValue;
+                var prevSec = cmbSecUnit.SelectedValue;
+                var prevDef = cmbDefUnit.SelectedValue;
+                var prevBrand = cmbBrand.SelectedValue;
+
+                await LoadUnitsAsync();
+                await fillItemCatagory();
+                FillUnits();
+
+                if (prevCat != null) cmbItemCatagory.SelectedValue = prevCat;
+                if (prevPri != null) cmbPriUnit.SelectedValue = prevPri;
+                if (prevSec != null) cmbSecUnit.SelectedValue = prevSec;
+                if (prevDef != null) cmbDefUnit.SelectedValue = prevDef;
+
+                if (ApiSession.HasMobileShopFeature)
+                {
+                    var brands = await _brandApiService.GetLookupAsync();
+                    var dtBrand = new DataTable();
+                    dtBrand.Columns.Add("Id", typeof(string));
+                    dtBrand.Columns.Add("Title", typeof(string));
+                    foreach (var b in brands)
+                        dtBrand.Rows.Add(b.Id, b.Title);
+
+                    cmbBrand.DataSource = dtBrand;
+                    cmbBrand.DisplayMember = "Title";
+                    cmbBrand.ValueMember = "Id";
+                    if (prevBrand != null) cmbBrand.SelectedValue = prevBrand;
+                }
+            }
+            catch
+            {
+                // Keep existing dropdowns intact if refresh fails
+            }
+            finally
+            {
+                _isPopulating = prevPopulating;
+            }
+        }
+
         private async System.Threading.Tasks.Task LoadItemDetailAsync()
         {
             var items = await _inventoryApiService.GetItemsAsync(null);

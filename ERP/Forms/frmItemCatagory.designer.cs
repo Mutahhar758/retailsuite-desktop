@@ -76,12 +76,12 @@ namespace ERP
             this.clnIsEdit,
             this.clnMediaId,
             this.clnMediaUrl});
-            this.dgvItemCatagory.Location = new System.Drawing.Point(10, 77);
+            this.dgvItemCatagory.Location = new System.Drawing.Point(12, 12);
             this.dgvItemCatagory.MultiSelect = false;
             this.dgvItemCatagory.Name = "dgvItemCatagory";
             this.dgvItemCatagory.RowHeadersWidth = 30;
             this.dgvItemCatagory.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.CellSelect;
-            this.dgvItemCatagory.Size = new System.Drawing.Size(626, 251);
+            this.dgvItemCatagory.Size = new System.Drawing.Size(624, 316);
             this.dgvItemCatagory.TabIndex = 162;
             this.dgvItemCatagory.CellValueChanged += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvNarration_CellValueChanged);
             this.dgvItemCatagory.DataError += new System.Windows.Forms.DataGridViewDataErrorEventHandler(this.dgvItemCatagory_DataError);
@@ -89,11 +89,11 @@ namespace ERP
             // 
             // panel1
             // 
-            this.panel1.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
+            this.panel1.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.panel1.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.panel1.Controls.Add(this.btnClose);
             this.panel1.Controls.Add(this.btnSave);
-            this.panel1.Location = new System.Drawing.Point(680, 334);
+            this.panel1.Location = new System.Drawing.Point(678, 336);
             this.panel1.Name = "panel1";
             this.panel1.Size = new System.Drawing.Size(170, 41);
             this.panel1.TabIndex = 169;
@@ -210,8 +210,9 @@ namespace ERP
             // 
             // profileImage1
             // 
+            this.profileImage1.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.profileImage1.Image = null;
-            this.profileImage1.Location = new System.Drawing.Point(645, 77);
+            this.profileImage1.Location = new System.Drawing.Point(648, 12);
             this.profileImage1.MediaId = null;
             this.profileImage1.MediaUrl = null;
             this.profileImage1.Name = "profileImage1";

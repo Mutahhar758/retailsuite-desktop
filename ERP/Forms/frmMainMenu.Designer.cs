@@ -183,7 +183,7 @@ namespace ERP
             // 
             this.customerInformationToolStripMenuItem.Name = "customerInformationToolStripMenuItem";
             this.customerInformationToolStripMenuItem.Size = new System.Drawing.Size(192, 22);
-            this.customerInformationToolStripMenuItem.Text = "Customer Information";
+            this.customerInformationToolStripMenuItem.Text = "Customers";
             this.customerInformationToolStripMenuItem.Click += new System.EventHandler(this.customerInformationToolStripMenuItem_Click);
             // 
             // customerCategoryToolStripMenuItem
@@ -218,7 +218,7 @@ namespace ERP
             // 
             this.itemDetailToolStripMenuItem.Name = "itemDetailToolStripMenuItem";
             this.itemDetailToolStripMenuItem.Size = new System.Drawing.Size(192, 22);
-            this.itemDetailToolStripMenuItem.Text = "Item Detail";
+            this.itemDetailToolStripMenuItem.Text = "Products";
             this.itemDetailToolStripMenuItem.Click += new System.EventHandler(this.itemDetailToolStripMenuItem_Click);
             // 
             // unitIndexToolStripMenuItem

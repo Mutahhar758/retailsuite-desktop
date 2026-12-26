@@ -415,15 +415,31 @@ namespace ERP
             companyInfoToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.Settings);
             chartOfAccountToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.ChartOfAccounts);
             detailAccountsToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.DetailAccounts);
-            customerInformationToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.Customers);
-            customerCategoryToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.CustomerCategories);
+            bool canViewCustomers = UserInfo.HasPermission(AppAction.View, AppResource.Customers);
+            bool canViewCustomerCategories = UserInfo.HasPermission(AppAction.View, AppResource.CustomerCategories);
+            customerInformationToolStripMenuItem.Visible = canViewCustomers || canViewCustomerCategories;
+            var customerKeywords = new List<string>();
+            if (canViewCustomers) customerKeywords.Add("customers customer information");
+            if (canViewCustomerCategories) customerKeywords.Add("customer categories customer category");
+            customerInformationToolStripMenuItem.Tag = string.Join(" ", customerKeywords);
+            customerCategoryToolStripMenuItem.Visible = false;
             supplierInformationToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.Vendors);
             bankAccountToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.BankAccounts);
             narrationToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.Narrations);
-            itemDetailToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.InventoryItems);
-            unitIndexToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.Units);
-            itemCatagoryToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.ItemCategories);
-            brandToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.Brands);
+            bool canViewProducts = UserInfo.HasPermission(AppAction.View, AppResource.InventoryItems);
+            bool canViewCategories = UserInfo.HasPermission(AppAction.View, AppResource.ItemCategories);
+            bool canViewBrands = UserInfo.HasPermission(AppAction.View, AppResource.Brands);
+            bool canViewUnits = UserInfo.HasPermission(AppAction.View, AppResource.Units);
+            itemDetailToolStripMenuItem.Visible = canViewProducts || canViewCategories || canViewBrands || canViewUnits;
+            var productKeywords = new List<string>();
+            if (canViewProducts) productKeywords.Add("products items item detail");
+            if (canViewCategories) productKeywords.Add("categories product category item category");
+            if (canViewBrands) productKeywords.Add("brands brand master");
+            if (canViewUnits) productKeywords.Add("units unit index");
+            itemDetailToolStripMenuItem.Tag = string.Join(" ", productKeywords);
+            unitIndexToolStripMenuItem.Visible = false;
+            itemCatagoryToolStripMenuItem.Visible = false;
+            brandToolStripMenuItem.Visible = false;
             hRInfoToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.HRInfo);
             supplyOrderToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.SupplyOrders);
             bomToolStripMenuItem.Visible = UserInfo.HasPermission(AppAction.View, AppResource.BillOfMaterials);
@@ -823,8 +839,8 @@ namespace ERP
 
         private void customerInformationToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmCustomerInfo cus = new frmCustomerInfo();
-            OpenWorkspaceForm(cus);
+            var frm = new ERP.Forms.frmCustomerSetup();
+            OpenWorkspaceForm(frm);
         }
 
         private void paymentVoucherToolStripMenuItem_Click(object sender, EventArgs e)
@@ -861,7 +877,7 @@ namespace ERP
 
         private void itemDetailToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmItemDetail frm = new frmItemDetail();
+            var frm = new ERP.Forms.frmProductSetup();
             OpenWorkspaceForm(frm);
         }
 
@@ -909,7 +925,7 @@ namespace ERP
 
         private void unitIndexToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmUnits frm = new frmUnits();
+            var frm = new ERP.Forms.frmProductSetup("units");
             OpenWorkspaceForm(frm);
         }
 
@@ -1182,19 +1198,19 @@ namespace ERP
 
         private void itemCatagoryToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmItemCatagory frm = new frmItemCatagory();
+            var frm = new ERP.Forms.frmProductSetup("categories");
             OpenWorkspaceForm(frm);
         }
 
         private void customerCategoryToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            var frm = new ERP.Forms.frmCustomerCategory();
+            var frm = new ERP.Forms.frmCustomerSetup("categories");
             OpenWorkspaceForm(frm);
         }
 
         private void brandToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            var frm = new ERP.Forms.frmBrand();
+            var frm = new ERP.Forms.frmProductSetup("brands");
             OpenWorkspaceForm(frm);
         }
 
@@ -1261,7 +1277,7 @@ namespace ERP
 
         private void pictureBox7_Click_1(object sender, EventArgs e)
         {
-            frmItemDetail frm = new frmItemDetail();
+            var frm = new ERP.Forms.frmProductSetup();
             OpenWorkspaceForm(frm);
         }
 

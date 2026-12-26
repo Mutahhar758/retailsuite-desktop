@@ -54,6 +54,9 @@ namespace ERP
             this.dgvUnits.AllowUserToDeleteRows = false;
             this.dgvUnits.AllowUserToOrderColumns = true;
             this.dgvUnits.AllowUserToResizeColumns = true;
+            this.dgvUnits.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
             this.dgvUnits.BackgroundColor = System.Drawing.SystemColors.ControlLightLight;
             dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
             dataGridViewCellStyle1.BackColor = System.Drawing.SystemColors.Control;
@@ -72,22 +75,23 @@ namespace ERP
             this.clnConversionRatio,
             this.clnStatus,
             this.clnIsEdit});
-            this.dgvUnits.Location = new System.Drawing.Point(10, 77);
+            this.dgvUnits.Location = new System.Drawing.Point(12, 12);
             this.dgvUnits.MultiSelect = false;
             this.dgvUnits.Name = "dgvUnits";
             this.dgvUnits.RowHeadersWidth = 30;
             this.dgvUnits.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.CellSelect;
-            this.dgvUnits.Size = new System.Drawing.Size(660, 251);
+            this.dgvUnits.Size = new System.Drawing.Size(660, 316);
             this.dgvUnits.TabIndex = 162;
             this.dgvUnits.CellValueChanged += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvNarration_CellValueChanged);
             this.dgvUnits.UserAddedRow += new System.Windows.Forms.DataGridViewRowEventHandler(this.dataGridView1_UserAddedRow);
             // 
             // panel1
             // 
+            this.panel1.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.panel1.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.panel1.Controls.Add(this.btnClose);
             this.panel1.Controls.Add(this.btnSave);
-            this.panel1.Location = new System.Drawing.Point(255, 334);
+            this.panel1.Location = new System.Drawing.Point(502, 336);
             this.panel1.Name = "panel1";
             this.panel1.Size = new System.Drawing.Size(170, 41);
             this.panel1.TabIndex = 169;

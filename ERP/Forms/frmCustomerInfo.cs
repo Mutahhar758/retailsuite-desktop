@@ -455,21 +455,7 @@ namespace ERP
                 clnSupplySecQty.Visible = ApiSession.HasSecondaryQty;
                 clnSupplyCarriage.Visible = ApiSession.EnableCarriage;
 
-                try
-                {
-                    var categories = await _customerCategoryApiService.GetLookupAsync();
-                    var catList = new List<CustomerCategoryLookupDto>
-                    {
-                        new CustomerCategoryLookupDto { Code = string.Empty, Title = "-- None --" }
-                    };
-                    if (categories != null)
-                        catList.AddRange(categories);
-
-                    cmbCustomerCategory.DataSource = catList;
-                    cmbCustomerCategory.DisplayMember = "Title";
-                    cmbCustomerCategory.ValueMember = "Code";
-                }
-                catch { }
+                await RefreshCategoriesAsync();
 
                 await FillCustomersAsync();
                 Flogin = false;
@@ -482,6 +468,30 @@ namespace ERP
                 btnDelete.Enabled = !string.IsNullOrEmpty(code);
             }
             catch (Exception ex) { ShowError(ex); }
+        }
+
+        public async System.Threading.Tasks.Task RefreshCategoriesAsync()
+        {
+            if (IsDisposed) return;
+            try
+            {
+                var prevCat = cmbCustomerCategory.SelectedValue;
+                var categories = await _customerCategoryApiService.GetLookupAsync();
+                var catList = new List<CustomerCategoryLookupDto>
+                {
+                    new CustomerCategoryLookupDto { Code = string.Empty, Title = "-- None --" }
+                };
+                if (categories != null)
+                    catList.AddRange(categories);
+
+                cmbCustomerCategory.DataSource = catList;
+                cmbCustomerCategory.DisplayMember = "Title";
+                cmbCustomerCategory.ValueMember = "Code";
+
+                if (prevCat != null)
+                    cmbCustomerCategory.SelectedValue = prevCat;
+            }
+            catch { }
         }
 
         private List<InventoryItemDto> _supplyItems = new List<InventoryItemDto>();

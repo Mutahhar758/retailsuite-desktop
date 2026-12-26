@@ -60,7 +60,7 @@ namespace ERP
         {
             if (!ApiSession.HasMobileShopFeature)
             {
-                if (resource == AppResource.Brands || resource == AppResource.RepairJobs ||
+                if (resource == AppResource.RepairJobs ||
                     resource == AppResource.ImeiStock || resource == AppResource.WarrantyLookup)
                 {
                     return false;
