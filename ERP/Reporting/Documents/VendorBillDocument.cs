@@ -234,7 +234,20 @@ namespace ERP.Reporting.Documents
 
                             table.Cell().Element(c => BodyCell(c, bg)).AlignCenter().Text((i + 1).ToString()).FontSize(7.5f).FontColor(QuestPDF.Helpers.Colors.Grey.Darken1);
                             table.Cell().Element(c => BodyCell(c, bg)).Text(line.FormattedDate).FontSize(7.5f);
-                            table.Cell().Element(c => BodyCell(c, bg)).Text(line.VNo ?? string.Empty).FontSize(7.5f).FontColor(QuestPDF.Helpers.Colors.Grey.Darken2);
+                            var voucherLink = VoucherLinkHelper.BuildVoucherUri(line.VNo);
+                            if (!string.IsNullOrEmpty(voucherLink))
+                            {
+                                table.Cell().Element(c => BodyCell(c, bg))
+                                    .Hyperlink(voucherLink)
+                                    .Text(line.VNo ?? string.Empty)
+                                    .FontSize(7.5f)
+                                    .SemiBold()
+                                    .FontColor(QuestPDF.Helpers.Colors.Blue.Darken2);
+                            }
+                            else
+                            {
+                                table.Cell().Element(c => BodyCell(c, bg)).Text(line.VNo ?? string.Empty).FontSize(7.5f).FontColor(QuestPDF.Helpers.Colors.Grey.Darken2);
+                            }
                             table.Cell().Element(c => BodyCell(c, bg)).Text(line.Item ?? string.Empty).SemiBold();
                             table.Cell().Element(c => BodyCell(c, bg)).AlignCenter().Text(line.Unit ?? string.Empty);
                             table.Cell().Element(c => BodyCell(c, bg)).AlignRight().Text(line.FormattedQty);
@@ -704,7 +717,20 @@ namespace ERP.Reporting.Documents
                                 decimal bagRate = line.SecRate ?? (line.QtyInPack.HasValue && line.QtyInPack.Value > 0 ? (line.Rate * line.QtyInPack.Value) : 0);
 
                                 table.Cell().Element(WandaBodyCell).AlignCenter().Text(line.Date != DateTime.MinValue ? line.Date.ToString("dd-MMM-yy") : string.Empty).FontSize(7f);
-                                table.Cell().Element(WandaBodyCell).AlignCenter().Text(line.VNo ?? string.Empty).FontSize(7f);
+                                var voucherLink = VoucherLinkHelper.BuildVoucherUri(line.VNo);
+                                if (!string.IsNullOrEmpty(voucherLink))
+                                {
+                                    table.Cell().Element(WandaBodyCell).AlignCenter()
+                                        .Hyperlink(voucherLink)
+                                        .Text(line.VNo ?? string.Empty)
+                                        .FontSize(7f)
+                                        .SemiBold()
+                                        .FontColor(QuestPDF.Helpers.Colors.Blue.Darken2);
+                                }
+                                else
+                                {
+                                    table.Cell().Element(WandaBodyCell).AlignCenter().Text(line.VNo ?? string.Empty).FontSize(7f);
+                                }
                                 table.Cell().Element(WandaBodyCell).Text(line.Item ?? string.Empty).FontSize(7.5f);
 
                                 table.Cell().Element(WandaBodyCell).AlignRight().Text(line.Qty != 0 ? line.Qty.ToString("#,##0") : "-").FontSize(7.5f);

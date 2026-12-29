@@ -333,6 +333,7 @@ namespace ERP.Reporting
                 _isWebViewReady = true;
                 webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
                 webView.CoreWebView2.Settings.IsZoomControlEnabled = true;
+                VoucherLinkHelper.AttachToWebView(webView, this);
             }
             catch (Exception ex)
             {

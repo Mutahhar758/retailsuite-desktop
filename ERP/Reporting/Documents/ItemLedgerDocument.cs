@@ -165,7 +165,19 @@ namespace ERP.Reporting.Documents
                         bool isOpeningRow = item.VoucherNo == "-";
 
                         table.Cell().Element(c => BodyCell(c, bg)).AlignCenter().Text(item.FormattedDate).FontSize(7.5f).FontColor(Colors.Grey.Darken2);
-                        table.Cell().Element(c => BodyCell(c, bg)).Text(item.VoucherNo ?? string.Empty).Bold();
+                        var voucherLink = VoucherLinkHelper.BuildVoucherUri(item.VoucherNo);
+                        if (!string.IsNullOrEmpty(voucherLink))
+                        {
+                            table.Cell().Element(c => BodyCell(c, bg))
+                                .Hyperlink(voucherLink)
+                                .Text(item.VoucherNo ?? string.Empty)
+                                .Bold()
+                                .FontColor(Colors.Blue.Darken2);
+                        }
+                        else
+                        {
+                            table.Cell().Element(c => BodyCell(c, bg)).Text(item.VoucherNo ?? string.Empty).Bold();
+                        }
                         table.Cell().Element(c => BodyCell(c, bg)).Text(item.Particular ?? string.Empty).SemiBold();
 
                         // Rate
@@ -241,7 +253,19 @@ namespace ERP.Reporting.Documents
                         bool isOpeningRow = item.VoucherNo == "-";
 
                         table.Cell().Element(c => BodyCell(c, bg)).AlignCenter().Text(item.FormattedDate).FontSize(7.5f).FontColor(Colors.Grey.Darken2);
-                        table.Cell().Element(c => BodyCell(c, bg)).Text(item.VoucherNo ?? string.Empty).Bold();
+                        var voucherLink = VoucherLinkHelper.BuildVoucherUri(item.VoucherNo);
+                        if (!string.IsNullOrEmpty(voucherLink))
+                        {
+                            table.Cell().Element(c => BodyCell(c, bg))
+                                .Hyperlink(voucherLink)
+                                .Text(item.VoucherNo ?? string.Empty)
+                                .Bold()
+                                .FontColor(Colors.Blue.Darken2);
+                        }
+                        else
+                        {
+                            table.Cell().Element(c => BodyCell(c, bg)).Text(item.VoucherNo ?? string.Empty).Bold();
+                        }
                         table.Cell().Element(c => BodyCell(c, bg)).Text(item.Particular ?? string.Empty).SemiBold();
 
                         // Rate
@@ -511,7 +535,19 @@ namespace ERP.Reporting.Documents
                         bool isOpeningRow = item.VoucherNo == "-";
 
                         table.Cell().Element(c => BodyCell(c, bg)).AlignCenter().Text(item.FormattedDate).FontSize(7.5f).FontColor(Colors.Grey.Darken2);
-                        table.Cell().Element(c => BodyCell(c, bg)).Text(item.VoucherNo ?? string.Empty).Bold();
+                        var voucherLink = VoucherLinkHelper.BuildVoucherUri(item.VoucherNo);
+                        if (!string.IsNullOrEmpty(voucherLink))
+                        {
+                            table.Cell().Element(c => BodyCell(c, bg))
+                                .Hyperlink(voucherLink)
+                                .Text(item.VoucherNo ?? string.Empty)
+                                .Bold()
+                                .FontColor(Colors.Blue.Darken2);
+                        }
+                        else
+                        {
+                            table.Cell().Element(c => BodyCell(c, bg)).Text(item.VoucherNo ?? string.Empty).Bold();
+                        }
                         table.Cell().Element(c => BodyCell(c, bg)).Text(item.Particular ?? string.Empty).SemiBold();
                         table.Cell().Element(c => BodyCell(c, bg)).AlignRight().Text(item.FormattedRate).FontColor(Colors.Grey.Darken3);
                         table.Cell().Element(c => BodyCell(c, bg)).AlignRight().Text(isOpeningRow ? "-" : item.FormattedCostPrice).FontColor(Colors.Indigo.Darken2);
@@ -568,7 +604,19 @@ namespace ERP.Reporting.Documents
                         bool isOpeningRow = item.VoucherNo == "-";
 
                         table.Cell().Element(c => BodyCell(c, bg)).AlignCenter().Text(item.FormattedDate).FontSize(7.5f).FontColor(Colors.Grey.Darken2);
-                        table.Cell().Element(c => BodyCell(c, bg)).Text(item.VoucherNo ?? string.Empty).Bold();
+                        var voucherLink = VoucherLinkHelper.BuildVoucherUri(item.VoucherNo);
+                        if (!string.IsNullOrEmpty(voucherLink))
+                        {
+                            table.Cell().Element(c => BodyCell(c, bg))
+                                .Hyperlink(voucherLink)
+                                .Text(item.VoucherNo ?? string.Empty)
+                                .Bold()
+                                .FontColor(Colors.Blue.Darken2);
+                        }
+                        else
+                        {
+                            table.Cell().Element(c => BodyCell(c, bg)).Text(item.VoucherNo ?? string.Empty).Bold();
+                        }
                         table.Cell().Element(c => BodyCell(c, bg)).Text(item.Particular ?? string.Empty).SemiBold();
                         table.Cell().Element(c => BodyCell(c, bg)).AlignRight().Text(item.FormattedRate).FontColor(Colors.Grey.Darken3);
 

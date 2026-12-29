@@ -136,7 +136,20 @@ namespace ERP.Reporting.Documents
                     DataRow r = _data.Rows[i];
                     var bg = (i % 2 == 0) ? Colors.White : Colors.Grey.Lighten5;
                     table.Cell().Element(c => B(c, bg)).Text(ReadDateStr(r, "VDate", "vdate", "Date"));
-                    table.Cell().Element(c => B(c, bg)).Text(ReadStr(r, "VNo", "vno", "VoucherNo"));
+                    var vNo = ReadStr(r, "VNo", "vno", "VoucherNo");
+                    var voucherLink = VoucherLinkHelper.BuildVoucherUri(vNo);
+                    if (!string.IsNullOrEmpty(voucherLink))
+                    {
+                        table.Cell().Element(c => B(c, bg))
+                            .Hyperlink(voucherLink)
+                            .Text(vNo)
+                            .SemiBold()
+                            .FontColor(Colors.Blue.Darken2);
+                    }
+                    else
+                    {
+                        table.Cell().Element(c => B(c, bg)).Text(vNo);
+                    }
                     table.Cell().Element(c => B(c, bg)).Text(ReadStr(r, "UrParticular", "Particular", "Description", "Descr"));
                     table.Cell().Element(c => B(c, bg)).AlignLeft().Text(ReadMoney(r, "Dr", "Debit"));
                     table.Cell().Element(c => B(c, bg)).AlignLeft().Text(ReadMoney(r, "Cr", "Credit"));

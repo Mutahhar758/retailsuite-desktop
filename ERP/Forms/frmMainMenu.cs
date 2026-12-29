@@ -1649,6 +1649,7 @@ namespace ERP
                             break;
                         }
                     case "SA":
+                    case "ADJ":
                         {
                             if (ApiSession.HasVariablePackFeature)
                             {

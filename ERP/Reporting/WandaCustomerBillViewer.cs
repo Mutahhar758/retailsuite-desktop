@@ -895,6 +895,7 @@ namespace ERP.Reporting
                 var env = await Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateAsync(null, userDataFolder);
                 await webView.EnsureCoreWebView2Async(env);
                 _isWebViewReady = true;
+                VoucherLinkHelper.AttachToWebView(webView, this);
             }
         }
 
