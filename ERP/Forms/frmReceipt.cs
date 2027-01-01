@@ -325,12 +325,12 @@ namespace ERP
             _ = FillReceiptAsync(vno);
         }
 
-        void FillAccount() { clnAccount.DataSource = dtAccount.Copy(); clnAccount.DisplayMember = "Title"; clnAccount.ValueMember = "Account"; }
-        void FillCashBanks() { cmbCashBanks.DataSource = dtCashBanks.Copy(); cmbCashBanks.DisplayMember = "Title"; cmbCashBanks.ValueMember = "Account"; }
-        void FillNarration() { cmbNarration.DataSource = dtNarration.Copy(); cmbNarration.DisplayMember = "Title"; cmbNarration.ValueMember = "Code"; }
-        void FillFilterAccount() { cmbFilterAccounts.DataSource = dtAccount.Copy(); cmbFilterAccounts.DisplayMember = "Title"; cmbFilterAccounts.ValueMember = "Account"; cmbFilterAccounts.SelectedIndex = -1; }
-        void FillFilterCashBanks() { cmbFilterCashBanks.DataSource = dtCashBanks.Copy(); cmbFilterCashBanks.DisplayMember = "Title"; cmbFilterCashBanks.ValueMember = "Account"; cmbFilterCashBanks.SelectedIndex = -1; }
-        void FillFilterNarration() { cmbFilterNarration.DataSource = dtNarration.Copy(); cmbFilterNarration.DisplayMember = "Title"; cmbFilterNarration.ValueMember = "Code"; cmbFilterNarration.SelectedIndex = -1; }
+        void FillAccount() { clnAccount.DisplayMember = "Title"; clnAccount.ValueMember = "Account"; clnAccount.DataSource = dtAccount.Copy(); }
+        void FillCashBanks() { cmbCashBanks.DisplayMember = "Title"; cmbCashBanks.ValueMember = "Account"; cmbCashBanks.DataSource = dtCashBanks.Copy(); }
+        void FillNarration() { cmbNarration.DisplayMember = "Title"; cmbNarration.ValueMember = "Code"; cmbNarration.DataSource = dtNarration.Copy(); }
+        void FillFilterAccount() { cmbFilterAccounts.DisplayMember = "Title"; cmbFilterAccounts.ValueMember = "Account"; cmbFilterAccounts.DataSource = dtAccount.Copy(); cmbFilterAccounts.SelectedIndex = -1; }
+        void FillFilterCashBanks() { cmbFilterCashBanks.DisplayMember = "Title"; cmbFilterCashBanks.ValueMember = "Account"; cmbFilterCashBanks.DataSource = dtCashBanks.Copy(); cmbFilterCashBanks.SelectedIndex = -1; }
+        void FillFilterNarration() { cmbFilterNarration.DisplayMember = "Title"; cmbFilterNarration.ValueMember = "Code"; cmbFilterNarration.DataSource = dtNarration.Copy(); cmbFilterNarration.SelectedIndex = -1; }
 
         #endregion
 
@@ -686,18 +686,27 @@ namespace ERP
                         ? txtVoucherNo.Text.Substring(3)
                         : txtVoucherNo.Text);
 
-                if (cmbCashBanks.SelectedValue != null)
+                dgvExpenses.EndEdit();
+                string cashBankAcc = cmbCashBanks.SelectedItem is DataRowView drvCb && drvCb.Row.Table.Columns.Contains("Account")
+                    ? Convert.ToString(drvCb["Account"])
+                    : (cmbCashBanks.SelectedValue != null && !(cmbCashBanks.SelectedValue is DataRowView) ? cmbCashBanks.SelectedValue.ToString() : null);
+                if (!string.IsNullOrWhiteSpace(cashBankAcc))
                 {
                     var lines = new List<ReceiptLineRequest>();
                     foreach (DataGridViewRow row in dgvExpenses.Rows)
                     {
                         if (row.Cells[clnAccount.Index].Value == null || row.Cells[clnAmount.Index].Value == null)
                             continue;
+                        string lineAcc = row.Cells[clnAccount.Index].Value is DataRowView drvAcc && drvAcc.Row.Table.Columns.Contains("Account")
+                            ? Convert.ToString(drvAcc["Account"])
+                            : Convert.ToString(row.Cells[clnAccount.Index].Value);
+                        if (string.IsNullOrWhiteSpace(lineAcc) || string.Equals(lineAcc, "System.Data.DataRowView", StringComparison.Ordinal))
+                            continue;
                         var checkDateVal = row.Cells[clnChequeDate.Index].Value;
                         lines.Add(new ReceiptLineRequest
                         {
                             Seq = int.Parse(row.Cells[clnSeq.Index].Value.ToString()),
-                            Account = row.Cells[clnAccount.Index].Value.ToString(),
+                            Account = lineAcc,
                             Amount = decimal.Parse(row.Cells[clnAmount.Index].Value.ToString()),
                             CheckNum = (string)row.Cells[clnCheque.Index].Value,
                             CheckDate = checkDateVal != null ? ((DateTime)checkDateVal).ToString("yyyy-MM-dd") : null,
@@ -716,8 +725,8 @@ namespace ERP
                             {
                                 Date = dtpDate.Value.ToString("yyyy-MM-dd"),
                                 ClearingDate = dtpClearingDate.Checked ? dtpClearingDate.Value.ToString("yyyy-MM-dd") : null,
-                                CashBankAccount = cmbCashBanks.SelectedValue.ToString(),
-                                Narration = cmbNarration.SelectedValue?.ToString(),
+                                CashBankAccount = cashBankAcc,
+                                Narration = cmbNarration.SelectedValue != null && !(cmbNarration.SelectedValue is DataRowView) ? cmbNarration.SelectedValue.ToString() : null,
                                 Lines = lines
                             };
                             voucher = await _apiService.CreateAsync(createRequest);
@@ -728,8 +737,8 @@ namespace ERP
                             {
                                 Date = dtpDate.Value.ToString("yyyy-MM-dd"),
                                 ClearingDate = dtpClearingDate.Checked ? dtpClearingDate.Value.ToString("yyyy-MM-dd") : null,
-                                CashBankAccount = cmbCashBanks.SelectedValue.ToString(),
-                                Narration = cmbNarration.SelectedValue?.ToString(),
+                                CashBankAccount = cashBankAcc,
+                                Narration = cmbNarration.SelectedValue != null && !(cmbNarration.SelectedValue is DataRowView) ? cmbNarration.SelectedValue.ToString() : null,
                                 Lines = lines
                             };
                             await _apiService.UpdateAsync(voucher, updateRequest);

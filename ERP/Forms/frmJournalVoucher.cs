@@ -366,17 +366,17 @@ namespace ERP
 
         void FillAccount()
         {
-            clnDrAccount.DataSource = dtAccount.Copy();
             clnDrAccount.DisplayMember = "Title";
             clnDrAccount.ValueMember = "Account";
-            clnCrAccount.DataSource = dtAccount.Copy();
+            clnDrAccount.DataSource = dtAccount.Copy();
             clnCrAccount.DisplayMember = "Title";
             clnCrAccount.ValueMember = "Account";
+            clnCrAccount.DataSource = dtAccount.Copy();
         }
 
-        void FillNarration() { cmbNarration.DataSource = dtNarration.Copy(); cmbNarration.DisplayMember = "Title"; cmbNarration.ValueMember = "Code"; }
-        void FillFilterAccount() { cmbFilterAccounts.DataSource = dtAccount.Copy(); cmbFilterAccounts.DisplayMember = "Title"; cmbFilterAccounts.ValueMember = "Account"; cmbFilterAccounts.SelectedIndex = -1; }
-        void FillFilterNarration() { cmbFilterNarration.DataSource = dtNarration.Copy(); cmbFilterNarration.DisplayMember = "Title"; cmbFilterNarration.ValueMember = "Code"; cmbFilterNarration.SelectedIndex = -1; }
+        void FillNarration() { cmbNarration.DisplayMember = "Title"; cmbNarration.ValueMember = "Code"; cmbNarration.DataSource = dtNarration.Copy(); }
+        void FillFilterAccount() { cmbFilterAccounts.DisplayMember = "Title"; cmbFilterAccounts.ValueMember = "Account"; cmbFilterAccounts.DataSource = dtAccount.Copy(); cmbFilterAccounts.SelectedIndex = -1; }
+        void FillFilterNarration() { cmbFilterNarration.DisplayMember = "Title"; cmbFilterNarration.ValueMember = "Code"; cmbFilterNarration.DataSource = dtNarration.Copy(); cmbFilterNarration.SelectedIndex = -1; }
 
         #endregion
 
@@ -819,6 +819,7 @@ namespace ERP
                             ? txtVoucherNo.Text.Substring(3)
                             : txtVoucherNo.Text);
 
+                    dgvJournal.EndEdit();
                     var lines = new List<JournalVoucherLineRequest>();
                     foreach (DataGridViewRow row in dgvJournal.Rows)
                     {
@@ -827,11 +828,21 @@ namespace ERP
                             row.Cells[clnAmount.Index].Value == null)
                             continue;
 
+                        string drAcc = row.Cells[clnDrAccount.Index].Value is DataRowView drvDr && drvDr.Row.Table.Columns.Contains("Account")
+                            ? Convert.ToString(drvDr["Account"])
+                            : Convert.ToString(row.Cells[clnDrAccount.Index].Value);
+                        string crAcc = row.Cells[clnCrAccount.Index].Value is DataRowView drvCr && drvCr.Row.Table.Columns.Contains("Account")
+                            ? Convert.ToString(drvCr["Account"])
+                            : Convert.ToString(row.Cells[clnCrAccount.Index].Value);
+                        if (string.IsNullOrWhiteSpace(drAcc) || string.Equals(drAcc, "System.Data.DataRowView", StringComparison.Ordinal) ||
+                            string.IsNullOrWhiteSpace(crAcc) || string.Equals(crAcc, "System.Data.DataRowView", StringComparison.Ordinal))
+                            continue;
+
                         lines.Add(new JournalVoucherLineRequest
                         {
                             Seq = int.Parse(row.Cells[clnSeq.Index].Value.ToString()),
-                            DrAccount = row.Cells[clnDrAccount.Index].Value.ToString(),
-                            CrAccount = row.Cells[clnCrAccount.Index].Value.ToString(),
+                            DrAccount = drAcc,
+                            CrAccount = crAcc,
                             Amount = decimal.Parse(row.Cells[clnAmount.Index].Value.ToString()),
                             Remarks = (string)row.Cells[clnRemarks.Index].Value
                         });

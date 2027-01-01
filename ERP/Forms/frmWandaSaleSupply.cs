@@ -377,42 +377,73 @@ namespace ERP
             FillSupplyOrders();
         }
 
+        private static string GetComboBoxStringValue(ComboBox combo, string valueColumn)
+        {
+            if (combo == null) return null;
+            if (combo.SelectedItem is DataRowView drv &&
+                !string.IsNullOrEmpty(valueColumn) &&
+                drv.Row.Table.Columns.Contains(valueColumn))
+            {
+                return Convert.ToString(drv[valueColumn]);
+            }
+            if (combo.SelectedValue != null && !(combo.SelectedValue is DataRowView))
+            {
+                return Convert.ToString(combo.SelectedValue);
+            }
+            return null;
+        }
+
+        private static string GetCellAccountValue(object cellValue, string valueColumn = "Account")
+        {
+            if (cellValue == null || cellValue == DBNull.Value) return null;
+            if (cellValue is DataRowView drv)
+            {
+                if (!string.IsNullOrEmpty(valueColumn) && drv.Row.Table.Columns.Contains(valueColumn))
+                    return Convert.ToString(drv[valueColumn]);
+                return null;
+            }
+            string s = Convert.ToString(cellValue);
+            if (string.Equals(s, "System.Data.DataRowView", StringComparison.Ordinal))
+                return null;
+            return s;
+        }
+
         private void FillItems()
         {
-            cmbItem.DataSource = dtItems.Copy();
             cmbItem.DisplayMember = "Title";
             cmbItem.ValueMember = "Id";
+            cmbItem.DataSource = dtItems.Copy();
             cmbItem.SelectedIndex = -1;
         }
 
         private void FillCustomers()
         {
-            clnCustomer.DataSource = dtCustomers.Copy();
             clnCustomer.DisplayMember = "Title";
             clnCustomer.ValueMember = "Account";
+            clnCustomer.DataSource = dtCustomers.Copy();
         }
 
         private void FillNarration()
         {
-            cmbNarration.DataSource = dtNarration.Copy();
             cmbNarration.DisplayMember = "Title";
             cmbNarration.ValueMember = "Code";
+            cmbNarration.DataSource = dtNarration.Copy();
             cmbNarration.SelectedIndex = -1;
         }
 
         private void FillFilterItems()
         {
-            cmbFilterAccounts.DataSource = dtItems.Copy();
             cmbFilterAccounts.DisplayMember = "Title";
             cmbFilterAccounts.ValueMember = "Id";
+            cmbFilterAccounts.DataSource = dtItems.Copy();
             cmbFilterAccounts.SelectedIndex = -1;
         }
 
         private void FillSupplyOrders()
         {
-            cmbSupplyOrder.DataSource = dtSupplyOrders.Copy();
             cmbSupplyOrder.DisplayMember = "Title";
             cmbSupplyOrder.ValueMember = "Id";
+            cmbSupplyOrder.DataSource = dtSupplyOrders.Copy();
             cmbSupplyOrder.SelectedIndex = -1;
         }
 
@@ -494,7 +525,8 @@ namespace ERP
         {
             dgvSale.EndEdit();
 
-            if (cmbItem.SelectedIndex == -1 || cmbItem.SelectedValue == null || string.IsNullOrWhiteSpace(cmbItem.SelectedValue.ToString()))
+            string selectedItemId = GetComboBoxStringValue(cmbItem, "Id");
+            if (cmbItem.SelectedIndex == -1 || string.IsNullOrWhiteSpace(selectedItemId))
             {
                 MessageBox.Show("Please Select Item...!");
                 return;
@@ -506,7 +538,7 @@ namespace ERP
                 if (row.IsNewRow)
                     continue;
 
-                string custId = Convert.ToString(row.Cells[clnCustomer.Index].Value);
+                string custId = GetCellAccountValue(row.Cells[clnCustomer.Index].Value);
                 if (string.IsNullOrWhiteSpace(custId))
                     continue;
 
@@ -600,14 +632,16 @@ namespace ERP
                 bool isNew = string.IsNullOrWhiteSpace(voucher);
 
                 int? supplyOrderId = null;
-                if (cmbSupplyOrder.SelectedIndex >= 0 && cmbSupplyOrder.SelectedValue != null)
+                string supplyOrderVal = GetComboBoxStringValue(cmbSupplyOrder, "Id");
+                if (cmbSupplyOrder.SelectedIndex >= 0 && !string.IsNullOrWhiteSpace(supplyOrderVal))
                 {
-                    if (int.TryParse(cmbSupplyOrder.SelectedValue.ToString(), out int parsedSoId) && parsedSoId > 0)
+                    if (int.TryParse(supplyOrderVal, out int parsedSoId) && parsedSoId > 0)
                         supplyOrderId = parsedSoId;
                 }
 
-                string narration = (cmbNarration.SelectedIndex >= 0 && cmbNarration.SelectedValue != null && !string.IsNullOrWhiteSpace(cmbNarration.SelectedValue.ToString()))
-                    ? cmbNarration.SelectedValue.ToString()
+                string narrationVal = GetComboBoxStringValue(cmbNarration, "Code");
+                string narration = (cmbNarration.SelectedIndex >= 0 && !string.IsNullOrWhiteSpace(narrationVal))
+                    ? narrationVal
                     : null;
 
                 if (isNew)
@@ -615,7 +649,7 @@ namespace ERP
                     var request = new SaleSupplyCreateApiRequest
                     {
                         Date = dtpDate.Value.ToString("yyyy-MM-dd"),
-                        ItemId = cmbItem.SelectedValue.ToString(),
+                        ItemId = selectedItemId,
                         Description = txtDescription.Text,
                         Narration = narration,
                         SupplyOrderMasterId = supplyOrderId,
@@ -628,7 +662,7 @@ namespace ERP
                     var request = new SaleSupplyUpdateApiRequest
                     {
                         Date = dtpDate.Value.ToString("yyyy-MM-dd"),
-                        ItemId = cmbItem.SelectedValue.ToString(),
+                        ItemId = selectedItemId,
                         Description = txtDescription.Text,
                         Narration = narration,
                         SupplyOrderMasterId = supplyOrderId,
@@ -1035,15 +1069,17 @@ namespace ERP
             if (dgvSale.CurrentCell != null && dgvSale.CurrentCell.ColumnIndex == clnCustomer.Index && dgvSale.CurrentCell.RowIndex >= 0)
             {
                 var cb = sender as ComboBox;
-                if (cb != null && cb.SelectedValue != null)
+                string custId = GetComboBoxStringValue(cb, "Account");
+                if (!string.IsNullOrWhiteSpace(custId))
                 {
-                    string custId = cb.SelectedValue.ToString();
                     int rowIndex = dgvSale.CurrentCellAddress.Y;
+                    if (rowIndex < 0 || rowIndex >= dgvSale.Rows.Count)
+                        return;
                     dgvSale[clnCustomer.Index, rowIndex].Value = custId;
 
-                    if (cmbItem.SelectedValue != null)
+                    string itemId = GetComboBoxStringValue(cmbItem, "Id");
+                    if (!string.IsNullOrWhiteSpace(itemId))
                     {
-                        string itemId = cmbItem.SelectedValue.ToString();
                         try
                         {
                             var customItems = await _customerApiService.GetSupplyItemsAsync(custId, itemId);
